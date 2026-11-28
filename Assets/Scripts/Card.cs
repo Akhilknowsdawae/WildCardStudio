@@ -7,7 +7,7 @@ using UnityEngine;
 namespace LifeAfter
 {
     /// Data asset that defines a card's visual, rank, suit, type, and description.
-    [CreateAssetMenu(fileName = "New Card", menuName = "Card")]
+    [CreateAssetMenu(fileName = "New Card", menuName = "Wild Card Studio/Card")]
     public class Card : ScriptableObject
     {
         /// Display name of the card.

@@ -363,9 +363,17 @@ namespace WildCardStudio
 
             if (comboType == ComboType.Straight)
             {
-                if (cards.Count < MinimumStraightCount)
+                int minimumStraightCount = MinimumStraightCount;
+                if (controller != null && player != null)
                 {
-                    return ComboValidationResult.Failure(ComboValidationReason.InsufficientCards, "Straights require at least four cards.");
+                    minimumStraightCount = controller.GetMinimumStraightLength(player);
+                }
+
+                if (cards.Count < minimumStraightCount)
+                {
+                    return ComboValidationResult.Failure(
+                        ComboValidationReason.InsufficientCards,
+                        $"Straights require at least {minimumStraightCount} cards.");
                 }
 
                 if (!AllowSpecialCardSubstitutions && cards.Any(card => card.IsSpecialCard))

@@ -1018,6 +1018,13 @@ namespace WildCardStudio
         private float CalculateComboScore(Combo combo, ComboScoringContext scoringContext)
         {
             float baseScore = combo.Cards.Sum(card => scoringContext.GetCardScore(card, combo.Cards));
+            foreach (CardInstance card in combo.Cards)
+            {
+                float charmMultiplier = GetCardCharmScoreMultiplier(combo.Owner, card);
+                baseScore +=
+                    scoringContext.GetCardScore(card, combo.Cards) * (charmMultiplier - 1f);
+            }
+
             if (combo.Type == ComboType.Straight)
             {
                 baseScore *= 2f;
@@ -1025,6 +1032,30 @@ namespace WildCardStudio
 
             var flushMultiplier = combo.Cards.All(card => card.Suit == combo.Cards[0].Suit) ? 1.5f : 1f;
             return baseScore * flushMultiplier * baseScoreMultiplier;
+        }
+
+        /// Returns the active minimum straight length for a player from equipped Charm rules.
+        public int GetMinimumStraightLength(PlayerState player)
+        {
+            int minimum = 4;
+            foreach (PlayerCharmManager manager in FindObjectsByType<PlayerCharmManager>(FindObjectsSortMode.None))
+            {
+                minimum = Mathf.Min(minimum, manager.GetMinimumStraightLength(player));
+            }
+
+            return minimum;
+        }
+
+        /// Returns the serialized Charm score modifier for one card and target player.
+        public float GetCardCharmScoreMultiplier(PlayerState targetOwner, CardInstance card)
+        {
+            float multiplier = 1f;
+            foreach (PlayerCharmManager manager in FindObjectsByType<PlayerCharmManager>(FindObjectsSortMode.None))
+            {
+                multiplier *= manager.GetCardScoreMultiplier(card, targetOwner);
+            }
+
+            return Mathf.Max(0f, multiplier);
         }
 
         /// Evaluates win conditions after an action changes match state.
