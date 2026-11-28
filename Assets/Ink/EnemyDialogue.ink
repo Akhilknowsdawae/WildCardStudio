@@ -1,12 +1,12 @@
 ===fishhead===
 =intro
-{~Hello hello I am a fish.|It's time to do buisness. The fishy kind.|Prepare to get schooled! (fish pun)}
+{~Ahh, I can't wait to embezle funds when I'm alive again.|It's time to do buisness. The fishy kind.|Prepare to get schooled! (fish pun)}
 ->END
 =win
-{~I one!| I two I mean won!| I won three!}
+{~Top of the corporate ladder, here I come!|Stocks are going up!|Wahoo! (Acanthocybium solandri)}
 ->END
 =lose
-{~GOD DAMMIT| lose 2| lose 3}
+{~Why don't we circle back to this one later, alright?|I guess I jumped the shark with that one...|The steakholders aren't gonna be happy with this one...}
 ->END
 
 ===defaultenemy===
