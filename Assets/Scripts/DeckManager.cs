@@ -1,31 +1,30 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using LifeAfter;
 using WildCardStudio;
 using System;
 
-/// Loads card assets and deals cards to the hand from a cyclic deck list.
+/// Builds the shared draw pile, deals starting hands, and draws from the finite card supply.
 public class DeckManager : MonoBehaviour
 {
-    /// Cards available to be drawn by this deck.
-    public List<Card> allCards = new List<Card>(); //List of cards in the deck
+    /// Cards in the player's original deck.
+    public List<Card> allCards = new List<Card>();
 
-    private int currentIndex = 0; //Index to keep track of the current card
+    private readonly List<Card> drawPile = new List<Card>();
     private GameController gameController;
 
-    /// Loads the deck and deals the configured starting hand.
-    void Start()
-    {
-        //Load all card assets from the reo
-        Card[] cards = Resources.LoadAll<Card>("Cards");
+    /// Cards currently available in the shared draw pile.
+    public IReadOnlyList<Card> DrawPile => drawPile;
 
-        //add the loaded cards to the allCards list
+    /// Loads both decks, shuffles their combined supply, and deals starting hands.
+    private void Start()
+    {
+        Card[] cards = Resources.LoadAll<Card>("Cards");
         allCards.AddRange(cards);
 
-        // Find the managers that control the starting hand.
         HandManager hand = FindFirstObjectByType<HandManager>();
         gameController = FindFirstObjectByType<GameController>();
+        AIController aiController = FindFirstObjectByType<AIController>();
         if (hand == null)
         {
             Debug.LogError("Cannot deal starting cards: no HandManager exists in the scene.", this);
@@ -38,13 +37,36 @@ public class DeckManager : MonoBehaviour
             return;
         }
 
-        for (int i = 0; i < gameController.StartingHandSize; i++)
+        if (aiController == null)
         {
-            DrawCard(hand);
+            Debug.LogError("Cannot deal starting cards: no AIController exists in the scene.", this);
+            return;
         }
 
-        AIController aiController = FindFirstObjectByType<AIController>();
-        gameController.InitializeMatchFromScene(hand, aiController);
+        List<Card> combinedDeck = new List<Card>(allCards);
+        combinedDeck.AddRange(aiController.AIDeck);
+        combinedDeck.RemoveAll(card => card == null);
+        if (combinedDeck.Count < gameController.StartingHandSize * 2)
+        {
+            Debug.LogError(
+                $"Cannot deal starting hands: the combined decks contain {combinedDeck.Count} card(s), "
+                + $"but {gameController.StartingHandSize * 2} are required.",
+                this);
+            return;
+        }
+
+        Shuffle(combinedDeck);
+        List<Card> aiStartingHand = new List<Card>(gameController.StartingHandSize);
+        for (int i = 0; i < gameController.StartingHandSize; i++)
+        {
+            hand.AddCardToHand(combinedDeck[i]);
+            aiStartingHand.Add(combinedDeck[gameController.StartingHandSize + i]);
+        }
+
+        drawPile.Clear();
+        drawPile.AddRange(combinedDeck.GetRange(gameController.StartingHandSize * 2,
+            combinedDeck.Count - gameController.StartingHandSize * 2));
+        gameController.InitializeMatchFromScene(hand, aiController, aiStartingHand);
     }
 
     /// Draws the next card if the game is in the draw phase.
@@ -73,15 +95,99 @@ public class DeckManager : MonoBehaviour
             return false;
         }
 
-        if (allCards.Count == 0)
+        Card nextCard = DrawNextCard();
+        if (nextCard == null)
         {
-            Debug.LogWarning("Deck is empty!");
+            Debug.LogWarning("Cannot draw a card: the draw pile has no available cards.", this);
             return false;
         }
 
-        Card nextCard = allCards[currentIndex]; //Get the next card from the deck'
-        handManager.AddCardToHand(nextCard); //Add the card to the hand
-        currentIndex = (currentIndex + 1) % allCards.Count; //Move to the next card, loop back to start if at the end
+        handManager.AddCardToHand(nextCard);
         return true;
+    }
+
+    /// Draws a card for non-visual consumers such as the AI.
+    public Card DrawNextCard()
+    {
+        if (drawPile.Count == 0)
+        {
+            RecycleDiscards();
+        }
+
+        if (drawPile.Count == 0)
+        {
+            return null;
+        }
+
+        Card nextCard = drawPile[0];
+        drawPile.RemoveAt(0);
+        return nextCard;
+    }
+
+    /// Recycles eligible discards when the draw pile is empty.
+    public bool EnsureDrawPileAvailable()
+    {
+        if (drawPile.Count == 0)
+        {
+            RecycleDiscards();
+        }
+
+        return drawPile.Count > 0;
+    }
+
+    /// Provides card instances for AI draw-probability evaluation.
+    public IReadOnlyList<CardInstance> GetDrawPileCardInstances()
+    {
+        List<CardInstance> cards = new List<CardInstance>(drawPile.Count);
+        foreach (Card card in drawPile)
+        {
+            if (card == null)
+            {
+                continue;
+            }
+
+            cards.Add(new CardInstance
+            {
+                InstanceId = Guid.NewGuid().ToString(),
+                Definition = card,
+                Rank = card.cardRank,
+                Suit = card.suit != null && card.suit.Count > 0 ? card.suit[0] : default(Suit),
+                Type = card.cardType != null && card.cardType.Count > 0 ? card.cardType[0] : CardType.Number
+            });
+        }
+
+        return cards;
+    }
+
+    private void RecycleDiscards()
+    {
+        DiscardManager discardManager = FindFirstObjectByType<DiscardManager>();
+        if (discardManager == null)
+        {
+            Debug.LogError("Cannot recycle the discard pile: no DiscardManager exists in the scene.", this);
+            return;
+        }
+
+        List<Card> recycledCards = discardManager.TakeCardsForReshuffle();
+        recycledCards.RemoveAll(card => card == null);
+        if (recycledCards.Count == 0)
+        {
+            return;
+        }
+
+        Shuffle(recycledCards);
+        drawPile.AddRange(recycledCards);
+        Debug.Log($"Recycled {recycledCards.Count} card(s) from the discard pile into the draw pile.", this);
+    }
+
+    private static void Shuffle<T>(IList<T> cards)
+    {
+        for (int i = cards.Count - 1; i > 0; i--)
+        {
+            int swapIndex = UnityEngine.Random.Range(0, i + 1);
+            T card = cards[i];
+            cards[i] = cards[swapIndex];
+            cards[swapIndex] = card;
+        }
     }
 }

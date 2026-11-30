@@ -197,6 +197,15 @@ namespace WildCardStudio
         /// Initializes human and AI runtime players from the scene's hand and assigned AI deck.
         public bool InitializeMatchFromScene(HandManager humanHand, AIController aiController)
         {
+            return InitializeMatchFromScene(humanHand, aiController, null);
+        }
+
+        /// Initializes players from the human visual hand and AI cards dealt from the shared draw pile.
+        public bool InitializeMatchFromScene(
+            HandManager humanHand,
+            AIController aiController,
+            IReadOnlyList<Card> aiStartingHand)
+        {
             if (humanHand == null)
             {
                 Debug.LogError("Cannot initialize the match: no human HandManager was provided.", this);
@@ -229,7 +238,9 @@ namespace WildCardStudio
                 humanPlayer.Hand.Add(CreateCardInstance(definition, cardObject.GetInstanceID().ToString()));
             }
 
-            PlayerState aiPlayer = aiController.CreateAIOpponent(startingHandSize);
+            PlayerState aiPlayer = aiStartingHand == null
+                ? aiController.CreateAIOpponent(startingHandSize)
+                : aiController.CreateAIOpponent(aiStartingHand);
             InitializeMatch(new List<PlayerState> { humanPlayer, aiPlayer });
             if (enemyHandDisplay == null)
             {
@@ -767,7 +778,13 @@ namespace WildCardStudio
                 }
             }
 
-            IReadOnlyList<CardInstance> remainingDeck = aiController.GetRemainingAIDeckCards();
+            DeckManager deckManager = FindFirstObjectByType<DeckManager>();
+            if (deckManager != null)
+            {
+                deckManager.EnsureDrawPileAvailable();
+            }
+
+            IReadOnlyList<CardInstance> remainingDeck = GetDrawPileCardInstances();
             EnemyAIAction drawAction = aiController.ChooseAction(
                 player,
                 remainingDeck,
@@ -799,7 +816,7 @@ namespace WildCardStudio
             }
             else if (drawAction.Type == EnemyAIActionType.DrawFromDeck)
             {
-                drawnCard = aiController.DrawNextAIDeckCard();
+                drawnCard = DrawFromDeck();
             }
 
             if (drawnCard == null)
@@ -830,7 +847,7 @@ namespace WildCardStudio
             {
                 EnemyAIAction action = aiController.ChooseAction(
                     player,
-                    aiController.GetRemainingAIDeckCards(),
+                    GetDrawPileCardInstances(),
                     null,
                     canDraw: false,
                     canPlayCombos: true,
@@ -1113,13 +1130,30 @@ namespace WildCardStudio
         /// Draws and creates an instance from the next card in the deck.
         private CardInstance DrawFromDeck()
         {
-            return new CardInstance
+            DeckManager deckManager = FindFirstObjectByType<DeckManager>();
+            if (deckManager == null)
             {
-                InstanceId = Guid.NewGuid().ToString(),
-                Rank = 1,
-                Suit = Suit.Skulls,
-                Type = CardType.Number
-            };
+                Debug.LogError("Cannot draw from the draw pile: no DeckManager exists in the scene.", this);
+                return null;
+            }
+
+            Card definition = deckManager.DrawNextCard();
+            return definition != null
+                ? CreateCardInstance(definition, Guid.NewGuid().ToString())
+                : null;
+        }
+
+        /// Returns the current finite draw pile for AI probability calculations.
+        private IReadOnlyList<CardInstance> GetDrawPileCardInstances()
+        {
+            DeckManager deckManager = FindFirstObjectByType<DeckManager>();
+            if (deckManager == null)
+            {
+                Debug.LogError("Cannot inspect the draw pile: no DeckManager exists in the scene.", this);
+                return new List<CardInstance>();
+            }
+
+            return deckManager.GetDrawPileCardInstances();
         }
 
         /// Returns the top card from the discard pile.

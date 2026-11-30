@@ -99,6 +99,21 @@ public class DiscardManager : MonoBehaviour
         return topCard;
     }
 
+    /// Removes all but the top discard so the remaining cards can be shuffled back into the draw pile.
+    public List<Card> TakeCardsForReshuffle()
+    {
+        if (discardedCards.Count <= 1)
+        {
+            return new List<Card>();
+        }
+
+        int cardsToRecycle = discardedCards.Count - 1;
+        List<Card> recycledCards = discardedCards.GetRange(0, cardsToRecycle);
+        discardedCards.RemoveRange(0, cardsToRecycle);
+        RefreshDiscardPileVisuals();
+        return recycledCards;
+    }
+
     /// Enters or completes the discard phase as appropriate.
     public bool HandleEnter(HandManager handManager, ScoreManager scoreManager)
     {

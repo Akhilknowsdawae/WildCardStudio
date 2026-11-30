@@ -175,18 +175,41 @@ namespace WildCardStudio
                     continue;
                 }
 
-                opponent.Hand.Add(new CardInstance
+                opponent.Hand.Add(CreateCardInstance(definition));
+            }
+
+            return opponent;
+        }
+
+        /// Creates runtime opponent state from cards dealt from the shared draw pile.
+        public PlayerState CreateAIOpponent(IReadOnlyList<Card> startingHand)
+        {
+            string opponentName = aiOpponentGameObject != null
+                ? aiOpponentGameObject.name
+                : gameObject.name;
+            PlayerState opponent = new PlayerState
+            {
+                PlayerId = "ai-opponent",
+                Name = opponentName,
+                IsHuman = false
+            };
+
+            if (startingHand == null)
+            {
+                Debug.LogError("Cannot create the AI opponent: no starting hand was provided.", this);
+                return opponent;
+            }
+
+            for (int i = 0; i < startingHand.Count; i++)
+            {
+                Card definition = startingHand[i];
+                if (definition == null)
                 {
-                    InstanceId = Guid.NewGuid().ToString(),
-                    Definition = definition,
-                    Rank = definition.cardRank,
-                    Suit = definition.suit != null && definition.suit.Count > 0
-                        ? definition.suit[0]
-                        : default(Suit),
-                    Type = definition.cardType != null && definition.cardType.Count > 0
-                        ? definition.cardType[0]
-                        : CardType.Number
-                });
+                    Debug.LogWarning($"AI starting-hand entry {i} has no card data and will be skipped.", this);
+                    continue;
+                }
+
+                opponent.Hand.Add(CreateCardInstance(definition));
             }
 
             return opponent;
