@@ -57,6 +57,9 @@ namespace WildCardStudio
         private EventDispatcher eventDispatcher;
 
         [Header("Scoring")]
+        [SerializeField, Min(0f)] private float setScoreMultiplier = 1f;
+        [SerializeField, Min(0f)] private float straightScoreMultiplier = 2f;
+        [SerializeField, Min(0f)] private float flushScoreMultiplier = 1.5f;
         [SerializeField] private float baseScoreMultiplier = 1f;
 
         [Header("Starting Hand")]
@@ -1014,7 +1017,17 @@ namespace WildCardStudio
             return CalculateComboScore(combo, validation.ScoringContext);
         }
 
-        /// Applies the configured base score multiplier to a validated combo.
+        /// Returns the configured score multiplier for a combo type and its flush status.
+        public float GetComboScoreMultiplier(ComboType comboType, bool isFlush)
+        {
+            float comboTypeMultiplier = comboType == ComboType.Straight
+                ? straightScoreMultiplier
+                : setScoreMultiplier;
+            float appliedFlushMultiplier = isFlush ? flushScoreMultiplier : 1f;
+            return comboTypeMultiplier * appliedFlushMultiplier * baseScoreMultiplier;
+        }
+
+        /// Applies the configured combo and base score multipliers to a validated combo.
         private float CalculateComboScore(Combo combo, ComboScoringContext scoringContext)
         {
             float baseScore = combo.Cards.Sum(card => scoringContext.GetCardScore(card, combo.Cards));
@@ -1025,13 +1038,8 @@ namespace WildCardStudio
                     scoringContext.GetCardScore(card, combo.Cards) * (charmMultiplier - 1f);
             }
 
-            if (combo.Type == ComboType.Straight)
-            {
-                baseScore *= 2f;
-            }
-
-            var flushMultiplier = combo.Cards.All(card => card.Suit == combo.Cards[0].Suit) ? 1.5f : 1f;
-            return baseScore * flushMultiplier * baseScoreMultiplier;
+            bool isFlush = combo.Cards.All(card => card.Suit == combo.Cards[0].Suit);
+            return baseScore * GetComboScoreMultiplier(combo.Type, isFlush);
         }
 
         /// Returns the active minimum straight length for a player from equipped Charm rules.

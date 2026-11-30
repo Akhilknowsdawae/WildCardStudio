@@ -13,6 +13,7 @@ public class ScoreManager : MonoBehaviour
     [SerializeField] private TMP_Text scoringHandScoreText;
     [SerializeField] private TMP_Text totalScoreText;
     private int totalScore;
+    private GameController gameController;
 
     [Header("Card Layout")]
     [SerializeField] private Transform playedCardsParent;
@@ -132,16 +133,19 @@ public class ScoreManager : MonoBehaviour
             return;
         }
 
-        int score = CalculateScoringHandScore(out int scoringCardCount, out bool flushBonusActive);
-        scoringHandScoreText.text = flushBonusActive ? $"{score} x1.5" : score.ToString();
+        int score = CalculateScoringHandScore(out int scoringCardCount, out float scoreMultiplier);
+        scoringHandScoreText.text = scoreMultiplier != 1f
+            ? $"{score} x{scoreMultiplier:0.##}"
+            : score.ToString();
         scoringHandScoreText.gameObject.SetActive(scoringCardCount > 0);
     }
 
     /// Converts cards to instances and calculates set or straight scoring with flush bonuses.
-    private int CalculateScoringHandScore(out int scoringCardCount, out bool flushBonusActive)
+    private int CalculateScoringHandScore(out int scoringCardCount, out float scoreMultiplier)
     {
         List<CardInstance> scoringCards = new List<CardInstance>();
         scoringCardCount = 0;
+        scoreMultiplier = 1f;
         bool allCardsHaveSuit = true;
         bool allSuitsMatch = true;
         Suit scoringSuit = default(Suit);
@@ -219,11 +223,32 @@ public class ScoreManager : MonoBehaviour
             }
         }
 
-        flushBonusActive = validation.IsValid
+        bool flushBonusActive = validation.IsValid
             && scoringCardCount >= 2
             && allCardsHaveSuit
             && allSuitsMatch;
+        if (validation.IsValid)
+        {
+            scoreMultiplier = GetComboScoreMultiplier(comboType, flushBonusActive);
+        }
+
         return score;
+    }
+
+    private float GetComboScoreMultiplier(ComboType comboType, bool isFlush)
+    {
+        if (gameController == null)
+        {
+            gameController = FindFirstObjectByType<GameController>();
+        }
+
+        if (gameController != null)
+        {
+            return gameController.GetComboScoreMultiplier(comboType, isFlush);
+        }
+
+        float comboTypeMultiplier = comboType == ComboType.Straight ? 2f : 1f;
+        return comboTypeMultiplier * (isFlush ? 1.5f : 1f);
     }
 
     /// Refreshes the on-screen match-total text.

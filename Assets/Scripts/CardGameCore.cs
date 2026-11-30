@@ -328,6 +328,13 @@ namespace WildCardStudio
                 return ComboValidationResult.Failure(ComboValidationReason.InvalidRank, "A combo cannot contain the same card more than once.");
             }
 
+            if (cards.All(card => card.IsSpecialCard))
+            {
+                return ComboValidationResult.Failure(
+                    ComboValidationReason.InvalidRank,
+                    "A combo must contain at least one number card.");
+            }
+
             if (comboType == ComboType.Set)
             {
                 if (cards.Count < MinimumSetCount)

@@ -563,6 +563,9 @@ MonoBehaviour:
   gameOverPhaseText: Game Over
   aiPhaseDisplayDelay: 0.35
   enemyHandDisplay: {fileID: 2087512829}
+  setScoreMultiplier: 1
+  straightScoreMultiplier: 1.5
+  flushScoreMultiplier: 2
   baseScoreMultiplier: 1
   startingHandSize: 10
 --- !u!4 &244256271
@@ -966,7 +969,6 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2108805788}
-  - {fileID: 1761403111}
   - {fileID: 1385841181}
   m_Father: {fileID: 3516631}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -2130,6 +2132,7 @@ Transform:
   - {fileID: 1013871478}
   - {fileID: 614004756}
   - {fileID: 141728645}
+  - {fileID: 1761403111}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &832575517
@@ -2415,8 +2418,9 @@ MonoBehaviour:
   scoringCardScale: {x: 120, y: 125, z: 1}
   handCardSpacing: 100
   handVerticalSpacing: 100
-  handFanSpread: 7.55
+  handFanSpread: -3
   scoringCardSpacing: 100
+  updateCardPositionsContinuously: 0
 --- !u!1 &1173626220
 GameObject:
   m_ObjectHideFlags: 0
@@ -3114,16 +3118,16 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1761403110}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 2.7122867}
+  m_LocalScale: {x: 0.010283566, y: 0.0030857157, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 470041758}
+  m_Father: {fileID: 811200640}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 3.9339733, y: 140.26198}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1761403112
@@ -3616,6 +3620,7 @@ MonoBehaviour:
   handVerticalSpacing: 100
   handFanSpread: 7.55
   scoringCardSpacing: 100
+  updateCardPositionsContinuously: 1
 --- !u!1 &2108805787
 GameObject:
   m_ObjectHideFlags: 0

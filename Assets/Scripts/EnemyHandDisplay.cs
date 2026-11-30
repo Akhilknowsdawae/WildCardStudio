@@ -20,10 +20,40 @@ public sealed class EnemyHandDisplay : MonoBehaviour
     [SerializeField] private float handVerticalSpacing = 100f;
     [SerializeField] private float handFanSpread = 7.55f;
     [SerializeField] private float scoringCardSpacing = 100f;
+    [SerializeField] private bool updateCardPositionsContinuously;
 
     private readonly Dictionary<string, GameObject> cardVisuals = new Dictionary<string, GameObject>();
     private readonly List<string> handCardIds = new List<string>();
     private readonly List<string> scoringCardIds = new List<string>();
+    private readonly HashSet<string> desiredCardIds = new HashSet<string>();
+    private PlayerState synchronizedPlayer;
+    private Vector3 cachedHandCardScale;
+    private Vector3 cachedScoringCardScale;
+    private float cachedHandCardSpacing;
+    private float cachedHandVerticalSpacing;
+    private float cachedHandFanSpread;
+    private float cachedScoringCardSpacing;
+    private bool hasCachedLayoutSettings;
+
+    private void LateUpdate()
+    {
+        if (updateCardPositionsContinuously)
+        {
+            if (synchronizedPlayer != null)
+            {
+                SynchronizeHand(synchronizedPlayer);
+            }
+
+            UpdateScoringCardPositions();
+        }
+
+        if (LayoutSettingsChanged())
+        {
+            CacheLayoutSettings();
+            UpdateHandCardPositions();
+            UpdateScoringCardPositions();
+        }
+    }
 
     /// Creates missing visuals and lays out the opponent hand.
     public void SynchronizeHand(PlayerState player)
@@ -39,7 +69,8 @@ public sealed class EnemyHandDisplay : MonoBehaviour
             return;
         }
 
-        HashSet<string> desiredCardIds = new HashSet<string>();
+        synchronizedPlayer = player;
+        desiredCardIds.Clear();
         foreach (CardInstance card in player.Hand)
         {
             if (card == null || string.IsNullOrWhiteSpace(card.InstanceId))
@@ -58,6 +89,7 @@ public sealed class EnemyHandDisplay : MonoBehaviour
                     handCardIds.Add(card.InstanceId);
                 }
 
+                UpdateCardVisual(existingVisual, card);
                 continue;
             }
 
@@ -271,6 +303,16 @@ public sealed class EnemyHandDisplay : MonoBehaviour
         return visual;
     }
 
+    private static void UpdateCardVisual(GameObject visual, CardInstance card)
+    {
+        CardDisplay display = visual.GetComponent<CardDisplay>();
+        if (display != null && display.cardData != card.Definition)
+        {
+            display.cardData = card.Definition;
+            display.UpdateCardDisplay();
+        }
+    }
+
     private bool ValidateReferences()
     {
         if (cardPrefab == null || handCardsParent == null || scoringCardsParent == null)
@@ -303,7 +345,7 @@ public sealed class EnemyHandDisplay : MonoBehaviour
             float centeredIndex = i - (cardCount - 1) / 2f;
             float normalizedPosition = cardCount > 1 ? 2f * i / (cardCount - 1) - 1f : 0f;
             float verticalOffset = handVerticalSpacing * (1f - normalizedPosition * normalizedPosition);
-            visual.transform.localPosition = new Vector3(handCardSpacing * centeredIndex, verticalOffset, 0f);
+            SetCardLocalPosition(visual.transform, new Vector3(handCardSpacing * centeredIndex, verticalOffset, 0f));
             visual.transform.localRotation = Quaternion.Euler(0f, 0f, handFanSpread * centeredIndex);
             visual.transform.localScale = handCardScale;
         }
@@ -320,9 +362,43 @@ public sealed class EnemyHandDisplay : MonoBehaviour
             }
 
             float centeredIndex = i - (cardCount - 1) / 2f;
-            visual.transform.localPosition = Vector3.right * (scoringCardSpacing * centeredIndex);
+            SetCardLocalPosition(visual.transform, Vector3.right * (scoringCardSpacing * centeredIndex));
             visual.transform.localRotation = Quaternion.identity;
             visual.transform.localScale = scoringCardScale;
+        }
+    }
+
+    private bool LayoutSettingsChanged()
+    {
+        return !hasCachedLayoutSettings
+            || !handCardScale.Equals(cachedHandCardScale)
+            || !scoringCardScale.Equals(cachedScoringCardScale)
+            || !handCardSpacing.Equals(cachedHandCardSpacing)
+            || !handVerticalSpacing.Equals(cachedHandVerticalSpacing)
+            || !handFanSpread.Equals(cachedHandFanSpread)
+            || !scoringCardSpacing.Equals(cachedScoringCardSpacing);
+    }
+
+    private void CacheLayoutSettings()
+    {
+        cachedHandCardScale = handCardScale;
+        cachedScoringCardScale = scoringCardScale;
+        cachedHandCardSpacing = handCardSpacing;
+        cachedHandVerticalSpacing = handVerticalSpacing;
+        cachedHandFanSpread = handFanSpread;
+        cachedScoringCardSpacing = scoringCardSpacing;
+        hasCachedLayoutSettings = true;
+    }
+
+    private static void SetCardLocalPosition(Transform cardTransform, Vector3 position)
+    {
+        if (cardTransform is RectTransform rectTransform)
+        {
+            rectTransform.anchoredPosition3D = position;
+        }
+        else
+        {
+            cardTransform.localPosition = position;
         }
     }
 
