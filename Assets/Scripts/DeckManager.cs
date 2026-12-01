@@ -10,6 +10,9 @@ public class DeckManager : MonoBehaviour
     /// Cards in the player's original deck.
     public List<Card> allCards = new List<Card>();
 
+    [SerializeField, Min(1), Tooltip("Maximum number of cards in the player's deck.")]
+    private int maximumCardCount = 20;
+
     private readonly List<Card> drawPile = new List<Card>();
     private GameController gameController;
 
@@ -20,7 +23,16 @@ public class DeckManager : MonoBehaviour
     private void Start()
     {
         Card[] cards = Resources.LoadAll<Card>("Cards");
+        if (allCards == null)
+        {
+            allCards = new List<Card>();
+        }
+
         allCards.AddRange(cards);
+        if (!DeckSizeUtility.TryConfigureDeck(allCards, maximumCardCount, "Player deck", this))
+        {
+            return;
+        }
 
         HandManager hand = FindFirstObjectByType<HandManager>();
         gameController = FindFirstObjectByType<GameController>();
@@ -188,6 +200,56 @@ public class DeckManager : MonoBehaviour
             T card = cards[i];
             cards[i] = cards[swapIndex];
             cards[swapIndex] = card;
+        }
+    }
+}
+
+namespace WildCardStudio
+{
+    internal static class DeckSizeUtility
+    {
+        internal static bool TryConfigureDeck(
+            List<Card> deck,
+            int maximumCardCount,
+            string deckLabel,
+            UnityEngine.Object logContext)
+        {
+            int targetCount = Mathf.Max(1, maximumCardCount);
+            int missingCards = deck.RemoveAll(card => card == null);
+            if (missingCards > 0)
+            {
+                Debug.LogWarning($"Skipped {missingCards} unassigned card(s) from the {deckLabel}.", logContext);
+            }
+
+            if (deck.Count == 0)
+            {
+                Debug.LogError($"Cannot build the {deckLabel}: assign at least one valid card.", logContext);
+                return false;
+            }
+
+            if (deck.Count > targetCount)
+            {
+                int removedCount = deck.Count - targetCount;
+                deck.RemoveRange(targetCount, removedCount);
+                Debug.LogWarning(
+                    $"The {deckLabel} had {removedCount} card(s) beyond its configured maximum of {targetCount}; they were removed.",
+                    logContext);
+            }
+
+            int assignedCount = deck.Count;
+            for (int i = assignedCount; i < targetCount; i++)
+            {
+                deck.Add(deck[(i - assignedCount) % assignedCount]);
+            }
+
+            if (assignedCount < targetCount)
+            {
+                Debug.Log(
+                    $"Filled the {deckLabel} from {assignedCount} assigned card(s) to {targetCount} by repeating from the top.",
+                    logContext);
+            }
+
+            return true;
         }
     }
 }

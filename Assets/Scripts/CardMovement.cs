@@ -314,6 +314,12 @@ public class CardMovement : MonoBehaviour, IDragHandler, IDropHandler, IPointerD
             return;
         }
 
+        if (gameController != null && gameController.CurrentPhase == TurnPhase.Discard)
+        {
+            SelectForDiscard();
+            return;
+        }
+
         isSelected = !isSelected;
         currentState = isSelected ? 1 : 0;
         if (!isSelected)
@@ -559,6 +565,68 @@ public class CardMovement : MonoBehaviour, IDragHandler, IDropHandler, IPointerD
 
         return scoreManager != null && scoreManager.cardsInPlay != null
             && scoreManager.cardsInPlay.Contains(gameObject);
+    }
+
+    private void SelectForDiscard()
+    {
+        if (handManager == null)
+        {
+            handManager = FindFirstObjectByType<HandManager>();
+        }
+
+        if (scoreManager == null)
+        {
+            scoreManager = FindFirstObjectByType<ScoreManager>();
+        }
+
+        DiscardManager discardManager = FindFirstObjectByType<DiscardManager>();
+        if (handManager == null || scoreManager == null || scoreManager.cardsInPlay == null
+            || discardManager == null)
+        {
+            Debug.LogError("Cannot select a card for discard: a required game manager is missing.", this);
+            return;
+        }
+
+        int selectedCardCount = 0;
+        GameObject mostRecentlySelectedCard = null;
+        foreach (GameObject selectedCard in scoreManager.cardsInPlay)
+        {
+            if (selectedCard != null)
+            {
+                selectedCardCount++;
+                mostRecentlySelectedCard = selectedCard;
+            }
+        }
+
+        if (selectedCardCount >= discardManager.CardsToDiscard)
+        {
+            if (mostRecentlySelectedCard == null)
+            {
+                Debug.LogError("Cannot replace the discard selection: no card is available on the score field.", this);
+                return;
+            }
+
+            if (!scoreManager.RemovePlayedCard(mostRecentlySelectedCard))
+            {
+                Debug.LogError("Cannot replace the discard selection: the current card could not be removed.", this);
+                return;
+            }
+
+            if (!handManager.ReturnCardToHand(mostRecentlySelectedCard))
+            {
+                if (!scoreManager.AddPlayedCard(mostRecentlySelectedCard))
+                {
+                    Debug.LogError("Failed to restore the previous discard selection to the score field.", this);
+                }
+
+                return;
+            }
+        }
+
+        if (scoreManager.AddPlayedCard(gameObject))
+        {
+            MarkAsPlayed();
+        }
     }
 
     private void CommitReturnToHand()

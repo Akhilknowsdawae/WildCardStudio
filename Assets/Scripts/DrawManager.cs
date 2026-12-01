@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using LifeAfter;
@@ -9,6 +10,8 @@ public class DrawManager : MonoBehaviour
     [SerializeField] private GameObject drawObject;
     [SerializeField, Min(0)] private int cardsToDraw = 1;
     [SerializeField] private DeckManager deckManager;
+    [SerializeField, Tooltip("Live view of the cards currently in the shared draw pile.")]
+    private List<Card> drawPileCards = new List<Card>();
     [SerializeField] private DiscardManager discardManager;
     [SerializeField] private HandManager handManager;
     [SerializeField] private ScoreManager scoreManager;
@@ -71,9 +74,47 @@ public class DrawManager : MonoBehaviour
         }
     }
 
+    /// Keeps the Inspector list synchronized with the shared draw pile.
+    private void RefreshDrawPileInspector()
+    {
+        if (deckManager == null)
+        {
+            deckManager = FindFirstObjectByType<DeckManager>();
+        }
+
+        if (deckManager == null)
+        {
+            return;
+        }
+
+        IReadOnlyList<Card> currentDrawPile = deckManager.DrawPile;
+        if (drawPileCards.Count == currentDrawPile.Count)
+        {
+            bool isUpToDate = true;
+            for (int i = 0; i < drawPileCards.Count; i++)
+            {
+                if (drawPileCards[i] != currentDrawPile[i])
+                {
+                    isUpToDate = false;
+                    break;
+                }
+            }
+
+            if (isUpToDate)
+            {
+                return;
+            }
+        }
+
+        drawPileCards.Clear();
+        drawPileCards.AddRange(currentDrawPile);
+    }
+
     /// Updates hover feedback and executes a draw click when the turn permits it.
     private void Update()
     {
+        RefreshDrawPileInspector();
+
         bool pointerOverUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
         bool interactionBlocked = IsCardInteractionActive();
         bool pointerOverDrawObject = !interactionBlocked && !pointerOverUI && IsPointerOverDrawObject();
