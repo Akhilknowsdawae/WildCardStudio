@@ -39,6 +39,9 @@ public class DialogueSystem : MonoBehaviour
     private float pitchDriftAmount = 0.05f;
     private float maxPitchDrift = 1f;
 
+    public delegate void PlayEnemyDialogue();
+    public static event PlayEnemyDialogue playEnemyDialogue;
+
 
     void Awake()
     {
@@ -53,8 +56,6 @@ public class DialogueSystem : MonoBehaviour
         InitializeBlipInfoDictionary();
 
         SetCurrentEnemy("fishhead"); //for prototype purposes.
-
-
 
         ShowDialoguePanel();
         ShowIntroDialogue(); //for testing

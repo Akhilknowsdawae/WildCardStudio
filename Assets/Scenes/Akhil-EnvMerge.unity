@@ -717,6 +717,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 381951625}
+  - component: {fileID: 381951627}
   - component: {fileID: 381951626}
   m_Layer: 0
   m_Name: EnemyDialogueManager
@@ -760,7 +761,20 @@ MonoBehaviour:
   defaultBlipInfo: {fileID: 11400000, guid: 161bce72ece17ba46930cd215d5fc2fe, type: 2}
   blipInfos:
   - {fileID: 11400000, guid: 7c3a3af6044721a4bb72a4fd2dc6c598, type: 2}
-  makePredictable: 0
+  makePredictable: 1
+--- !u!114 &381951627
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 381951624}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb936ba3afe7ece4db00fe63dbef9da2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Script
+  inkAsset: {fileID: 4900000, guid: f5c057523eb4ebb4e802f4f3bbfd85c6, type: 3}
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0
@@ -3217,10 +3231,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 01f108eb059e45c7ac93c10ca385dd3d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WildCardStudio.EnemyPresentation
-  aiController: {fileID: 1410554841}
-  dialogueSystem: {fileID: 381951626}
-  bobTarget: {fileID: 980045961}
-  visualRenderer: {fileID: 980045959}
 --- !u!1 &1013871477
 GameObject:
   m_ObjectHideFlags: 0
@@ -3399,7 +3409,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &1076866783
 RectTransform:
   m_ObjectHideFlags: 0
@@ -4173,39 +4183,6 @@ MonoBehaviour:
   personality:
     behavior: 0
     behaviorStrength: 1
-    presentation:
-      baseSpriteState: Base
-      talkingSpriteState: Talk
-      idleBobSpeed: 0.1
-      idleBobHeight: 0.05
-      talkingBobSpeed: 2
-      talkingBobHeight: 0.05
-      spriteStates:
-      - stateName: Base
-        sprite: {fileID: 0}
-        material: {fileID: 0}
-      - stateName: Happy
-        sprite: {fileID: 0}
-        material: {fileID: 0}
-      - stateName: Mad
-        sprite: {fileID: 0}
-        material: {fileID: 0}
-      - stateName: Talk
-        sprite: {fileID: 0}
-        material: {fileID: 0}
-      dialogueReactions:
-      - trigger: 0
-        playDialogue: 1
-        delaySeconds: 0
-        spriteState: Base
-      - trigger: 1
-        playDialogue: 1
-        delaySeconds: 0
-        spriteState: Happy
-      - trigger: 2
-        playDialogue: 1
-        delaySeconds: 0
-        spriteState: Mad
 --- !u!4 &1410554842
 Transform:
   m_ObjectHideFlags: 0
@@ -5516,7 +5493,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2092243166
 RectTransform:
   m_ObjectHideFlags: 0
