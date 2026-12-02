@@ -3,6 +3,95 @@ using UnityEngine;
 
 namespace WildCardStudio
 {
+    /// Identifies a dialogue moment that can have its own enemy reaction.
+    public enum EnemyDialogueTrigger
+    {
+        Intro,
+        Win,
+        Lose
+    }
+
+    /// Maps an extensible state name to an enemy sprite or material.
+    [Serializable]
+    public sealed class EnemySpriteState
+    {
+        public string stateName = "Base";
+        public Sprite sprite;
+        public Material material;
+    }
+
+    /// Configures whether a dialogue moment plays and how the enemy reacts to it.
+    [Serializable]
+    public sealed class EnemyDialogueReaction
+    {
+        public EnemyDialogueTrigger trigger;
+        public bool playDialogue = true;
+        [Min(0f)] public float delaySeconds;
+        public string spriteState = "Base";
+    }
+
+    /// Configures enemy sprites and movement while idle or speaking.
+    [Serializable]
+    public sealed class EnemyPresentationSettings
+    {
+        public string baseSpriteState = "Base";
+        public string talkingSpriteState = "Talk";
+        [Min(0f)] public float idleBobSpeed = 0.5f;
+        [Min(0f)] public float idleBobHeight = 0.05f;
+        [Min(0f)] public float talkingBobSpeed = 2f;
+        [Min(0f)] public float talkingBobHeight = 0.05f;
+        public EnemySpriteState[] spriteStates =
+        {
+            new EnemySpriteState { stateName = "Base" },
+            new EnemySpriteState { stateName = "Happy" },
+            new EnemySpriteState { stateName = "Mad" },
+            new EnemySpriteState { stateName = "Talk" }
+        };
+        public EnemyDialogueReaction[] dialogueReactions =
+        {
+            new EnemyDialogueReaction { trigger = EnemyDialogueTrigger.Intro },
+            new EnemyDialogueReaction { trigger = EnemyDialogueTrigger.Win, spriteState = "Happy" },
+            new EnemyDialogueReaction { trigger = EnemyDialogueTrigger.Lose, spriteState = "Mad" }
+        };
+
+        public EnemyDialogueReaction GetReaction(EnemyDialogueTrigger trigger)
+        {
+            if (dialogueReactions == null)
+            {
+                return null;
+            }
+
+            foreach (EnemyDialogueReaction reaction in dialogueReactions)
+            {
+                if (reaction != null && reaction.trigger == trigger)
+                {
+                    return reaction;
+                }
+            }
+
+            return null;
+        }
+
+        public EnemySpriteState GetSpriteState(string stateName)
+        {
+            if (spriteStates == null || string.IsNullOrWhiteSpace(stateName))
+            {
+                return null;
+            }
+
+            foreach (EnemySpriteState state in spriteStates)
+            {
+                if (state != null && (state.sprite != null || state.material != null)
+                    && string.Equals(state.stateName, stateName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return state;
+                }
+            }
+
+            return null;
+        }
+    }
+
     /// Defines the strategic tendencies that modify base enemy AI settings.
     public enum EnemyAIBehavior
     {
@@ -20,6 +109,17 @@ namespace WildCardStudio
         public EnemyAIBehavior behavior = EnemyAIBehavior.Balanced;
         /// Controls how strongly the selected behavior modifies its weights.
         [Range(0f, 1f)] public float behaviorStrength = 1f;
+        /// Optional dialogue playback and visual reaction settings for this enemy.
+        public EnemyPresentationSettings presentation = new EnemyPresentationSettings();
+
+        /// Returns whether dialogue for the specified moment is enabled.
+        public bool ShouldPlayDialogue(EnemyDialogueTrigger trigger)
+        {
+            EnemyDialogueReaction reaction = presentation != null
+                ? presentation.GetReaction(trigger)
+                : null;
+            return reaction == null || reaction.playDialogue;
+        }
 
         /// Produces a copy of the base settings modified for this personality.
         public EnemyAISettings ApplyTo(EnemyAISettings baseSettings)
