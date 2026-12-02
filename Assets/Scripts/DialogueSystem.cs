@@ -71,7 +71,7 @@ public class DialogueSystem : MonoBehaviour
         }
         if (Input.GetMouseButtonDown(0))
         {
-            Debug.Log("left mouse click");
+            //Debug.Log("left mouse click");
 
             if (isLineComplete)
             {
