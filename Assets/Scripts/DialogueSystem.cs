@@ -4,7 +4,6 @@ using Ink.Runtime;
 using System.Collections;
 using System.Collections.Generic;
 using Ink.Parsed;
-using WildCardStudio;
 
 public class DialogueSystem : MonoBehaviour
 {
@@ -40,8 +39,6 @@ public class DialogueSystem : MonoBehaviour
     private float pitchDriftAmount = 0.05f;
     private float maxPitchDrift = 1f;
 
-    public event System.Action<EnemyDialogueTrigger> DialogueStarted;
-    public event System.Action DialogueEnded;
 
     void Awake()
     {
@@ -272,76 +269,21 @@ public class DialogueSystem : MonoBehaviour
     //call this when the enemy should be saying their intro text
     public void ShowIntroDialogue()
     {
-        ShowDialogue(EnemyDialogueTrigger.Intro);
+        dialogueText.text = enemyDialogue.GetIntroText(currentEnemy);
+        StartCoroutine(TypeText());
     }
 
     //call this when the enemy should be saying their victory text
     public void ShowWinDialogue()
     {
-        ShowDialogue(EnemyDialogueTrigger.Win);
+        dialogueText.text = enemyDialogue.GetWinText(currentEnemy);
+        StartCoroutine(TypeText());
     }
 
     //call this when the enemy should be saying their losing text
     public void ShowLoseDialogue()
     {
-        ShowDialogue(EnemyDialogueTrigger.Lose);
-    }
-
-    /// Plays a configured dialogue moment without changing the existing direct-call methods.
-    public bool TryShowDialogue(EnemyDialogueTrigger trigger, AIPersonality personality)
-    {
-        if (personality == null)
-        {
-            Debug.LogError("Cannot play configured dialogue without an AI personality.", this);
-            return false;
-        }
-
-        if (!personality.ShouldPlayDialogue(trigger))
-        {
-            return false;
-        }
-
-        EnemyDialogueReaction reaction = personality.presentation != null
-            ? personality.presentation.GetReaction(trigger)
-            : null;
-        float delay = reaction != null ? reaction.delaySeconds : 0f;
-        if (delay > 0f)
-        {
-            StartCoroutine(ShowDialogueAfterDelay(trigger, delay));
-        }
-        else
-        {
-            ShowDialogue(trigger);
-        }
-
-        return true;
-    }
-
-    private IEnumerator ShowDialogueAfterDelay(EnemyDialogueTrigger trigger, float delay)
-    {
-        yield return new WaitForSeconds(delay);
-        ShowDialogue(trigger);
-    }
-
-    private void ShowDialogue(EnemyDialogueTrigger trigger)
-    {
-        switch (trigger)
-        {
-            case EnemyDialogueTrigger.Intro:
-                dialogueText.text = enemyDialogue.GetIntroText(currentEnemy);
-                break;
-            case EnemyDialogueTrigger.Win:
-                dialogueText.text = enemyDialogue.GetWinText(currentEnemy);
-                break;
-            case EnemyDialogueTrigger.Lose:
-                dialogueText.text = enemyDialogue.GetLoseText(currentEnemy);
-                break;
-            default:
-                Debug.LogError($"Unsupported dialogue trigger: {trigger}.", this);
-                return;
-        }
-
-        DialogueStarted?.Invoke(trigger);
+        dialogueText.text = enemyDialogue.GetLoseText(currentEnemy);
         StartCoroutine(TypeText());
     }
 
@@ -351,7 +293,6 @@ public class DialogueSystem : MonoBehaviour
         dialogueText.text = null;
         dialoguePanel.SetActive(false);
         isDialogueActive = false;
-        DialogueEnded?.Invoke();
     }
 
     public string GetCurrentEnemy()

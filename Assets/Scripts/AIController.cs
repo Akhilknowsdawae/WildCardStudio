@@ -111,7 +111,6 @@ namespace WildCardStudio
 
         public EnemyAIHandAnalysis LastHandAnalysis { get; private set; }
         public GameObject AIOpponentGameObject => aiOpponentGameObject;
-        public AIPersonality Personality => personality;
         public IReadOnlyList<Card> AIDeck => GetAIDeck();
         public int MaxCombosPerTurn => Mathf.Max(0, settings != null ? settings.maxCombosPerTurn : 1);
 
