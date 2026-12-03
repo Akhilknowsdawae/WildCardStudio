@@ -9,6 +9,7 @@ public class DialogueSystem : MonoBehaviour
 {
     [SerializeField] TextMeshProUGUI dialogueText;
     [SerializeField] GameObject dialoguePanel;
+    [SerializeField] EnemyAnimator enemyAnimator;
     [Header("Text")]
     [Range(0.01f, 2f)]
     [SerializeField] float normalTypingSpeed = 0.1f;
@@ -38,6 +39,9 @@ public class DialogueSystem : MonoBehaviour
     private bool driftPitch = true;
     private float pitchDriftAmount = 0.05f;
     private float maxPitchDrift = 1f;
+
+    private const string PORTRAIT_TAG = "portrait";
+
 
 
     void Awake()
@@ -69,7 +73,7 @@ public class DialogueSystem : MonoBehaviour
         }
         if (Input.GetMouseButtonDown(0))
         {
-            Debug.Log("left mouse click");
+            //Debug.Log("left mouse click");
 
             if (isLineComplete)
             {
@@ -258,6 +262,34 @@ public class DialogueSystem : MonoBehaviour
         }
     }
 
+    private void HandleTags(List<string> currentTags)
+    {
+        //loop through each tag (in case we wanna add more)
+        foreach (string tag in currentTags)
+        {
+            //parse tag
+            string[] splitTag = tag.Split(':');
+            if (splitTag.Length != 2)
+            {
+                Debug.LogError("Tag could not be appropriatley parsed: " + tag);
+            }
+            string tagKey = splitTag[0].Trim();
+            string tagValue = splitTag[1].Trim();
+
+            //handles the key (space to add more keys for different stuff)
+            switch (tagKey)
+            {
+                case PORTRAIT_TAG:
+                    Debug.Log("portrait = " + tagValue);
+                    enemyAnimator.PlayAnimation(tagValue);
+                    break;
+                default:
+                    Debug.LogWarning("Tag came in but is not currently being handled: " + tag);
+                    break;
+            }
+        }
+    }
+
     //call this to make the speech bubble appear before you call any of the text
     public void ShowDialoguePanel()
     {
@@ -272,7 +304,6 @@ public class DialogueSystem : MonoBehaviour
     public void ShowIntroDialogue()
     {
         dialogueText.text = enemyDialogue.GetIntroText(currentEnemy);
-        Debug.Log($"[DialogueSystem] Playing intro dialogue for '{currentEnemy}'.", this);
         StartCoroutine(TypeText());
     }
 
@@ -280,7 +311,6 @@ public class DialogueSystem : MonoBehaviour
     public void ShowWinDialogue()
     {
         dialogueText.text = enemyDialogue.GetWinText(currentEnemy);
-        Debug.Log($"[DialogueSystem] Playing win dialogue for '{currentEnemy}'.", this);
         StartCoroutine(TypeText());
     }
 
@@ -288,13 +318,13 @@ public class DialogueSystem : MonoBehaviour
     public void ShowLoseDialogue()
     {
         dialogueText.text = enemyDialogue.GetLoseText(currentEnemy);
-        Debug.Log($"[DialogueSystem] Playing lose dialogue for '{currentEnemy}'.", this);
         StartCoroutine(TypeText());
     }
 
     //call this to make them shut the hell up
     public void EndDialogue()
     {
+        enemyAnimator.ResetToDefaultSprite(currentEnemy);
         dialogueText.text = null;
         dialoguePanel.SetActive(false);
         isDialogueActive = false;
@@ -314,3 +344,7 @@ public class DialogueSystem : MonoBehaviour
 //heavily refrenced this video on how to do the audio blips
 //How to Create Dialogue Audio like in Celeste and Animal Crossing using Unity
 //https://youtu.be/P3FcXHEai_E?si=Mkoq8QHMQm23ODGU
+
+//and this one for the ink tags
+//Unity2D Dialogue System - Names, Portraits, and Layouts using Ink Tags | Unity + Ink tutorial
+//https://youtu.be/tVrxeUIEV9E?si=bf3ActNvgJoW_Zhf

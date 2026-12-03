@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Ink.Runtime;
 using UnityEngine;
 
@@ -74,5 +75,10 @@ public class Script : MonoBehaviour
 
         text = _inkStory.Continue();
         return text;
+    }
+
+    public List<string> GetCurrentTags()
+    {
+        return _inkStory.currentTags;
     }
 }
