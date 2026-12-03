@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: New Normal Charm
+  m_EditorClassIdentifier: Assembly-CSharp:WildCardStudio:NormalCharmDefinition
+  Id: 
+  DisplayName: 
+  Description: 
+  Icon: {fileID: 0}
+  Scope: 0
+  TriggerEvent: 
+  EffectType: 
+  Parameters:
+    TargetRank: 0
+    TargetMinimumStraightLength: 0
+    ExtraCardCount: 0
+    ScoreMultiplier: 1
+    StatusDuration: 0
+    AffectExistingCards: 0
+    AffectNewCards: 0
+    StatusIsPermanent: 0
+    TargetSuit: 0
+    TargetStatusId: 
+    CustomKey: 
+    Values: []
+  EquipLimit: 1
