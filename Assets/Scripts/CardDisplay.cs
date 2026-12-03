@@ -19,6 +19,8 @@ public class CardDisplay : MonoBehaviour
     public TMP_Text rankText;
     /// Suit indicator images, ordered by Suit enum value.
     public Image[] typeImages;
+    /// Suit border images, ordered by Suit enum value.
+    public Image[] suitBorderImages;
 
     /// Stores the artwork fallback displayed when the card has no image.
     private Sprite defaultCardSprite;
@@ -85,18 +87,25 @@ public class CardDisplay : MonoBehaviour
         return cardData.cardRank.ToString();
     }
 
-    /// Updates which suit indicators are visible for the assigned card.
+    /// Updates which suit indicators and borders are visible for the assigned card.
     public void UpdateSuitImages()
     {
-        if (typeImages == null)
+        int suitCount = System.Enum.GetValues(typeof(WildCardStudio.Suit)).Length;
+        UpdateSuitImageList(typeImages, suitCount);
+        UpdateSuitImageList(suitBorderImages, suitCount);
+    }
+
+    /// Updates the visibility of suit images using their Suit enum index.
+    private void UpdateSuitImageList(Image[] suitImages, int suitCount)
+    {
+        if (suitImages == null)
         {
             return;
         }
 
-        int suitCount = System.Enum.GetValues(typeof(WildCardStudio.Suit)).Length;
-        for (int i = 0; i < typeImages.Length; i++)
+        for (int i = 0; i < suitImages.Length; i++)
         {
-            Image suitImage = typeImages[i];
+            Image suitImage = suitImages[i];
             if (suitImage == null)
             {
                 continue;
