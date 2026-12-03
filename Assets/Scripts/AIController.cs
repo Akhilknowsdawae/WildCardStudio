@@ -107,6 +107,7 @@ namespace WildCardStudio
         private ComboEvaluator comboEvaluator;
         private DrawEvaluator drawEvaluator;
         private DiscardEvaluator discardEvaluator;
+        private EnemyCharmManager enemyCharmManager;
 
         public EnemyAIHandAnalysis LastHandAnalysis { get; private set; }
         public GameObject AIOpponentGameObject => aiOpponentGameObject;
@@ -443,11 +444,19 @@ namespace WildCardStudio
             comboValidator = new BasicComboValidator();
             handAnalyzer = new HandAnalyzer(comboValidator);
             probabilityCalculator = new DeckProbabilityCalculator();
+            if (enemyCharmManager == null)
+            {
+                enemyCharmManager = FindFirstObjectByType<EnemyCharmManager>();
+            }
+
             comboEvaluator = new ComboEvaluator(
                 handAnalyzer,
                 comboValidator,
                 probabilityCalculator,
-                adjustedSettings);
+                adjustedSettings,
+                enemyCharmManager != null
+                    ? new Func<CardInstance, float>(enemyCharmManager.GetEnemyCardScoreMultiplier)
+                    : null);
             drawEvaluator = new DrawEvaluator(adjustedSettings, comboEvaluator);
             discardEvaluator = new DiscardEvaluator(adjustedSettings, comboEvaluator);
         }

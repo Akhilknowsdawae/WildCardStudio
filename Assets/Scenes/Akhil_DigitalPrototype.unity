@@ -482,6 +482,7 @@ GameObject:
   m_Component:
   - component: {fileID: 141728645}
   - component: {fileID: 141728646}
+  - component: {fileID: 141728647}
   m_Layer: 0
   m_Name: CharmManager
   m_TagString: Untagged
@@ -518,6 +519,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WildCardStudio.PlayerCharmManager
   normalCharms: []
   bossCharms: []
+--- !u!114 &141728647
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 141728644}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c9b7185d2464af4a900aef2c8815e62, type: 3}
+  m_Name: EnemyCharmManager
+  m_EditorClassIdentifier: Assembly-CSharp::WildCardStudio.EnemyCharmManager
+  enemyCharms: []
 --- !u!1 &244256269
 GameObject:
   m_ObjectHideFlags: 0

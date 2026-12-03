@@ -1112,6 +1112,11 @@ namespace WildCardStudio
                 multiplier *= manager.GetCardScoreMultiplier(card, targetOwner);
             }
 
+            foreach (EnemyCharmManager manager in FindObjectsByType<EnemyCharmManager>(FindObjectsSortMode.None))
+            {
+                multiplier *= manager.GetCardScoreMultiplier(card, targetOwner);
+            }
+
             return Mathf.Max(0f, multiplier);
         }
 

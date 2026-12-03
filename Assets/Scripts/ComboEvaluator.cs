@@ -33,18 +33,21 @@ namespace WildCardStudio
         private readonly IComboValidator validator;
         private readonly DeckProbabilityCalculator probabilityCalculator;
         private readonly EnemyAISettings settings;
+        private readonly Func<CardInstance, float> cardScoreMultiplier;
 
         public ComboEvaluator(
             HandAnalyzer handAnalyzer,
             IComboValidator validator,
             DeckProbabilityCalculator probabilityCalculator,
-            EnemyAISettings settings)
+            EnemyAISettings settings,
+            Func<CardInstance, float> cardScoreMultiplier = null)
         {
             this.handAnalyzer = handAnalyzer ?? throw new ArgumentNullException(nameof(handAnalyzer));
             this.validator = validator ?? throw new ArgumentNullException(nameof(validator));
             this.probabilityCalculator = probabilityCalculator
                 ?? throw new ArgumentNullException(nameof(probabilityCalculator));
             this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            this.cardScoreMultiplier = cardScoreMultiplier;
         }
 
         /// Finds all valid combos and estimates future opportunities for the supplied hand.
@@ -129,7 +132,9 @@ namespace WildCardStudio
                 return 0f;
             }
 
-            float score = cards.Sum(card => validation.ScoringContext.GetCardScore(card, cards));
+            float score = cards.Sum(card =>
+                validation.ScoringContext.GetCardScore(card, cards)
+                * Mathf.Max(0f, cardScoreMultiplier?.Invoke(card) ?? 1f));
             if (type == ComboType.Straight)
             {
                 score *= 2f;

@@ -10,20 +10,20 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 0}
-  m_Name: New Normal Charm
+  m_Name: PrototypeEnemyCharm
   m_EditorClassIdentifier: Assembly-CSharp:WildCardStudio:NormalCharmDefinition
-  Id: 
-  DisplayName: 
+  Id: 0002
+  DisplayName: PrototypeEnemyCharm
   Description: 
   Icon: {fileID: 0}
-  Scope: 0
-  TriggerEvent: 
-  EffectType: 
+  Scope: 1
+  TriggerEvent: CardPlaced
+  EffectType: AddScoreMultiplier
   Parameters:
     TargetRank: 0
     TargetMinimumStraightLength: 0
     ExtraCardCount: 0
-    ScoreMultiplier: 1
+    ScoreMultiplier: 1.5
     StatusDuration: 0
     AffectExistingCards: 0
     AffectNewCards: 0
