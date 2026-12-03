@@ -81,6 +81,8 @@ public class HandManager : MonoBehaviour
     {
         scoreManager = FindFirstObjectByType<ScoreManager>();
         gameController = FindFirstObjectByType<GameController>();
+        handIsDown = false;
+        handViewState = HandViewState.Neutral;
         if (gameController != null)
         {
             gameController.SetCameraState(CameraState.Normal);
@@ -88,8 +90,9 @@ public class HandManager : MonoBehaviour
 
         if (handTransform != null)
         {
-            targetHandPosition = handTransform.localPosition;
-            neutralHandPosition = handTransform.localPosition;
+            targetHandPosition = handPositionUp;
+            neutralHandPosition = handPositionUp;
+            handTransform.localPosition = handPositionUp;
             handCanvasGroup = handTransform.GetComponent<CanvasGroup>();
             if (handCanvasGroup != null)
             {

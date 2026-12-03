@@ -107,7 +107,6 @@ namespace WildCardStudio
         private ComboEvaluator comboEvaluator;
         private DrawEvaluator drawEvaluator;
         private DiscardEvaluator discardEvaluator;
-        private int nextAIDeckIndex;
 
         public EnemyAIHandAnalysis LastHandAnalysis { get; private set; }
         public GameObject AIOpponentGameObject => aiOpponentGameObject;
@@ -144,43 +143,6 @@ namespace WildCardStudio
             aiOpponentGameObject = aiOpponent;
         }
 
-        /// Creates runtime opponent state from the original deck held by EnemyDeckManager.
-        public PlayerState CreateAIOpponent(int startingHandSize)
-        {
-            string opponentName = aiOpponentGameObject != null
-                ? aiOpponentGameObject.name
-                : gameObject.name;
-            PlayerState opponent = new PlayerState
-            {
-                PlayerId = "ai-opponent",
-                Name = opponentName,
-                IsHuman = false
-            };
-
-            IReadOnlyList<Card> deck = GetAIDeck();
-            if (deck == null)
-            {
-                nextAIDeckIndex = 0;
-                return opponent;
-            }
-
-            int cardsToDeal = Mathf.Min(Mathf.Max(0, startingHandSize), deck.Count);
-            nextAIDeckIndex = cardsToDeal;
-            for (int i = 0; i < cardsToDeal; i++)
-            {
-                Card definition = deck[i];
-                if (definition == null)
-                {
-                    Debug.LogWarning($"AI deck entry {i} is not assigned and will be skipped.", this);
-                    continue;
-                }
-
-                opponent.Hand.Add(CreateCardInstance(definition));
-            }
-
-            return opponent;
-        }
-
         /// Creates runtime opponent state from cards dealt from the shared draw pile.
         public PlayerState CreateAIOpponent(IReadOnlyList<Card> startingHand)
         {
@@ -213,52 +175,6 @@ namespace WildCardStudio
             }
 
             return opponent;
-        }
-
-        /// Returns card instances representing the AI deck cards that have not been dealt or drawn.
-        public IReadOnlyList<CardInstance> GetRemainingAIDeckCards()
-        {
-            List<CardInstance> remainingCards = new List<CardInstance>();
-            IReadOnlyList<Card> deck = GetAIDeck();
-            if (deck == null)
-            {
-                return remainingCards;
-            }
-
-            for (int i = nextAIDeckIndex; i < deck.Count; i++)
-            {
-                Card definition = deck[i];
-                if (definition != null)
-                {
-                    remainingCards.Add(CreateCardInstance(definition));
-                }
-            }
-
-            return remainingCards;
-        }
-
-        /// Draws the next assigned card from the AI deck, skipping unassigned entries.
-        public CardInstance DrawNextAIDeckCard()
-        {
-            IReadOnlyList<Card> deck = GetAIDeck();
-            if (deck == null)
-            {
-                return null;
-            }
-
-            while (nextAIDeckIndex < deck.Count)
-            {
-                Card definition = deck[nextAIDeckIndex++];
-                if (definition == null)
-                {
-                    Debug.LogWarning("Skipping an unassigned card in the AI deck.", this);
-                    continue;
-                }
-
-                return CreateCardInstance(definition);
-            }
-
-            return null;
         }
 
         private IReadOnlyList<Card> GetAIDeck()

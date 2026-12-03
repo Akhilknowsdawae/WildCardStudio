@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using LifeAfter;
 using WildCardStudio;
@@ -10,40 +11,65 @@ public class DiscardManager : MonoBehaviour
     [SerializeField] private GameController gameController;
     [SerializeField] private List<Card> discardedCards = new List<Card>();
     [SerializeField, Min(1)] private int cardsToDiscard = 1;
-    [SerializeField] private Transform discardPilePosition;
+    [SerializeField] private GameObject discardPileObject;
     [SerializeField, Min(0f)] private float verticalOffset = 10f;
+    [SerializeField, Tooltip("Local scale applied to each discarded card visual.")]
+    private Vector3 discardCardScale = new Vector3(50f, 50f, 1f);
+    [SerializeField] private bool updateDiscardCardScaleContinuously;
+    [SerializeField, Min(0f)] private float hoverHeight = 20f;
+    [SerializeField, Min(0f)] private float hoverMoveSpeed = 10f;
+    [SerializeField] private HandManager handManager;
+    [SerializeField] private ScoreManager scoreManager;
 
     private readonly List<GameObject> discardedCardVisuals = new List<GameObject>();
     private GameObject cardPrefab;
-    private Vector3 cardScale = Vector3.one;
+    private Vector3 discardPileOriginalLocalPosition;
+    private Camera mainCamera;
 
     /// Read-only access to card assets that have been discarded.
     public IReadOnlyList<Card> DiscardedCards => discardedCards;
-    public Transform DiscardPilePosition => discardPilePosition;
     public GameObject TopDiscardCardVisual => discardedCardVisuals.Count > 0
         ? discardedCardVisuals[discardedCardVisuals.Count - 1]
         : null;
     /// Required number of cards that must be selected to complete the discard.
     public int CardsToDiscard => Mathf.Max(1, cardsToDiscard);
 
+    /// Saves the discard pile's resting position.
+    private void Awake()
+    {
+        if (discardPileObject != null)
+        {
+            discardPileOriginalLocalPosition = discardPileObject.transform.localPosition;
+        }
+    }
+
     /// Builds visuals for any cards already assigned to the discard pile.
     private void Start()
     {
-        HandManager handManager = FindFirstObjectByType<HandManager>();
+        mainCamera = Camera.main;
+        if (handManager == null)
+        {
+            handManager = FindFirstObjectByType<HandManager>();
+        }
+
         if (handManager != null)
         {
             cardPrefab = handManager.cardPrefab;
         }
 
-        PlayManager playManager = FindFirstObjectByType<PlayManager>();
-        if (playManager != null)
+        if (scoreManager == null)
         {
-            cardScale = playManager.CardScale;
+            scoreManager = FindFirstObjectByType<ScoreManager>();
         }
 
-        if (discardPilePosition == null)
+        if (gameController == null)
         {
-            Debug.LogWarning("Discarded cards will not be displayed until a Discard Pile Position is assigned.", this);
+            gameController = FindFirstObjectByType<GameController>();
+        }
+
+        if (discardPileObject == null)
+        {
+            Debug.LogWarning("Discarded cards will not be displayed until a Discard Pile Object is assigned.", this);
             return;
         }
 
@@ -53,13 +79,206 @@ public class DiscardManager : MonoBehaviour
             return;
         }
 
-        if (playManager == null)
+        RefreshDiscardPileVisuals();
+    }
+
+    /// Handles discard-pile hover feedback and drawing the top card.
+    private void Update()
+    {
+        if (updateDiscardCardScaleContinuously)
         {
-            Debug.LogError("Cannot size discarded cards: no PlayManager exists in the scene.", this);
+            UpdateDiscardCardScales();
+        }
+
+        bool pointerOverUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+        bool interactionBlocked = IsCardInteractionActive();
+        bool pointerOverDiscardPile = !interactionBlocked && !pointerOverUI && IsPointerOverDiscardPile();
+        bool canDrawFromDiscardPile = gameController != null && gameController.CanPlayerDrawFromDiscardPile;
+        bool hasTopCard = TopDiscardCardVisual != null
+            && discardedCards.Count > 0
+            && discardedCards[discardedCards.Count - 1] != null;
+        bool isHoveringDiscardPile = pointerOverDiscardPile && canDrawFromDiscardPile && hasTopCard;
+
+        UpdatePilePosition(isHoveringDiscardPile);
+
+        if (!Input.GetMouseButtonDown(0) || interactionBlocked || pointerOverUI || !pointerOverDiscardPile)
+        {
             return;
         }
 
-        RefreshDiscardPileVisuals();
+        if (!canDrawFromDiscardPile)
+        {
+            Debug.LogWarning("The configured draw rule does not allow drawing from the discard pile.", this);
+            return;
+        }
+
+        DrawFromDiscardPile();
+    }
+
+    private void UpdateDiscardCardScales()
+    {
+        foreach (GameObject visual in discardedCardVisuals)
+        {
+            if (visual != null)
+            {
+                visual.transform.localScale = discardCardScale;
+            }
+        }
+    }
+
+    /// Returns whether card interaction is blocked by phase or active UI state.
+    private bool IsCardInteractionActive()
+    {
+        if (gameController == null)
+        {
+            gameController = FindFirstObjectByType<GameController>();
+        }
+
+        if (gameController == null || gameController.CurrentPhase != TurnPhase.Draw)
+        {
+            return true;
+        }
+
+        if (handManager == null)
+        {
+            handManager = FindFirstObjectByType<HandManager>();
+        }
+
+        if (handManager != null && handManager.IsHandDown)
+        {
+            return true;
+        }
+
+        if (CardMovement.IsAnyCardBeingDragged)
+        {
+            return true;
+        }
+
+        if (scoreManager == null)
+        {
+            scoreManager = FindFirstObjectByType<ScoreManager>();
+        }
+
+        if (scoreManager == null || scoreManager.cardsInPlay == null)
+        {
+            return false;
+        }
+
+        foreach (GameObject card in scoreManager.cardsInPlay)
+        {
+            if (card != null)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// Returns whether the pointer is over the discard pile's top visible card.
+    private bool IsPointerOverDiscardPile()
+    {
+        GameObject topCardVisual = TopDiscardCardVisual;
+        if (topCardVisual == null)
+        {
+            return false;
+        }
+
+        if (mainCamera == null)
+        {
+            mainCamera = Camera.main;
+        }
+
+        RectTransform rectTransform = topCardVisual.GetComponent<RectTransform>();
+        if (rectTransform != null)
+        {
+            Canvas canvas = rectTransform.GetComponentInParent<Canvas>();
+            Camera eventCamera = canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay
+                ? null
+                : canvas != null && canvas.worldCamera != null
+                    ? canvas.worldCamera
+                    : mainCamera;
+            return RectTransformUtility.RectangleContainsScreenPoint(
+                rectTransform,
+                Input.mousePosition,
+                eventCamera);
+        }
+
+        if (mainCamera == null)
+        {
+            return false;
+        }
+
+        Ray ray = mainCamera.ScreenPointToRay(Input.mousePosition);
+        return Physics.Raycast(ray, out RaycastHit hit)
+            && (hit.transform == topCardVisual.transform
+                || hit.transform.IsChildOf(topCardVisual.transform));
+    }
+
+    /// Raises the discard pile while hovered and eases it back to its resting position.
+    private void UpdatePilePosition(bool isHovering)
+    {
+        if (discardPileObject == null)
+        {
+            return;
+        }
+
+        Transform pile = discardPileObject.transform;
+        Vector3 targetPosition = discardPileOriginalLocalPosition;
+        if (isHovering)
+        {
+            targetPosition += Vector3.up * hoverHeight;
+        }
+
+        pile.localPosition = hoverMoveSpeed <= 0f
+            ? targetPosition
+            : Vector3.Lerp(
+                pile.localPosition,
+                targetPosition,
+                1f - Mathf.Exp(-hoverMoveSpeed * Time.deltaTime));
+    }
+
+    /// Takes the top discard card, if present, and advances to Play after drawing it.
+    private void DrawFromDiscardPile()
+    {
+        if (gameController == null)
+        {
+            gameController = FindFirstObjectByType<GameController>();
+        }
+
+        if (handManager == null)
+        {
+            handManager = FindFirstObjectByType<HandManager>();
+        }
+
+        if (gameController == null || handManager == null)
+        {
+            Debug.LogError("Cannot draw from the discard pile: a required game manager is missing.", this);
+            return;
+        }
+
+        if (gameController.CurrentPhase != TurnPhase.Draw)
+        {
+            Debug.LogWarning($"Cannot draw from the discard pile during the {gameController.CurrentPhase} phase.", this);
+            return;
+        }
+
+        if (!gameController.CanPlayerDrawFromDiscardPile)
+        {
+            Debug.LogWarning("The configured draw rule does not allow drawing from the discard pile.", this);
+            return;
+        }
+
+        Card topCard = DrawTopCardFromDiscardPile();
+        if (topCard == null)
+        {
+            Debug.LogWarning("Cannot draw from the discard pile because it is empty.", this);
+            return;
+        }
+
+        handManager.AddCardToHand(topCard);
+        Debug.Log($"Drew {topCard.cardName} from the top of the discard pile.", this);
+        gameController.AdvancePhase();
     }
 
     /// Adds a card asset to the top of the discard pile.
@@ -226,7 +445,7 @@ public class DiscardManager : MonoBehaviour
         }
 
         discardedCardVisuals.Clear();
-        if (discardPilePosition == null || cardPrefab == null)
+        if (discardPileObject == null || cardPrefab == null)
         {
             return;
         }
@@ -241,10 +460,10 @@ public class DiscardManager : MonoBehaviour
                 continue;
             }
 
-            GameObject visual = Instantiate(cardPrefab, discardPilePosition, false);
+            GameObject visual = Instantiate(cardPrefab, discardPileObject.transform, false);
             visual.name = $"{card.cardName} Discard Visual";
             visual.transform.localPosition = Vector3.up * verticalOffset * i;
-            visual.transform.localScale = cardScale;
+            visual.transform.localScale = discardCardScale;
 
             CardDisplay display = visual.GetComponent<CardDisplay>();
             if (display == null)

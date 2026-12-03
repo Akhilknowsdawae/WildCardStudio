@@ -54,10 +54,10 @@ public class DialogueSystem : MonoBehaviour
 
         SetCurrentEnemy("fishhead"); //for prototype purposes.
 
-
-
-        ShowDialoguePanel();
-        ShowIntroDialogue(); //for testing
+        if (dialoguePanel != null)
+        {
+            dialoguePanel.SetActive(false);
+        }
     }
 
 
@@ -261,15 +261,18 @@ public class DialogueSystem : MonoBehaviour
     //call this to make the speech bubble appear before you call any of the text
     public void ShowDialoguePanel()
     {
+        StopAllCoroutines();
         dialoguePanel.SetActive(true);
         isDialogueActive = true;
         isLineComplete = false;
+        viewLineNow = false;
     }
 
     //call this when the enemy should be saying their intro text
     public void ShowIntroDialogue()
     {
         dialogueText.text = enemyDialogue.GetIntroText(currentEnemy);
+        Debug.Log($"[DialogueSystem] Playing intro dialogue for '{currentEnemy}'.", this);
         StartCoroutine(TypeText());
     }
 
@@ -277,6 +280,7 @@ public class DialogueSystem : MonoBehaviour
     public void ShowWinDialogue()
     {
         dialogueText.text = enemyDialogue.GetWinText(currentEnemy);
+        Debug.Log($"[DialogueSystem] Playing win dialogue for '{currentEnemy}'.", this);
         StartCoroutine(TypeText());
     }
 
@@ -284,6 +288,7 @@ public class DialogueSystem : MonoBehaviour
     public void ShowLoseDialogue()
     {
         dialogueText.text = enemyDialogue.GetLoseText(currentEnemy);
+        Debug.Log($"[DialogueSystem] Playing lose dialogue for '{currentEnemy}'.", this);
         StartCoroutine(TypeText());
     }
 

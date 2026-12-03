@@ -38,7 +38,9 @@ public class PlayManager : MonoBehaviour
 
     public List<GameObject> cardsInPlay = new List<GameObject>();
     [SerializeField] private List<PlayedCardSet> playedCardSets = new List<PlayedCardSet>();
+    [SerializeField] private List<PlayedCardSet> opponentPlayedCardSets = new List<PlayedCardSet>();
     private readonly List<PendingCardPlacement> pendingCardPlacements = new List<PendingCardPlacement>();
+    private readonly List<GameObject> opponentCardsInPlay = new List<GameObject>();
     private HandManager zoomedInHandManager;
     private GameObject selectedPendingCard;
     private PlayedCardSet selectedTargetCombo;
@@ -59,6 +61,18 @@ public class PlayManager : MonoBehaviour
     [SerializeField] private Vector3 cardScale = Vector3.one;
     [SerializeField] private bool updatePlayedCardPositionsContinuously;
 
+    [Header("Opponent Card Layout")]
+    [SerializeField] private GameObject opponentPlayPositionReference;
+    [SerializeField] private float opponentFanSpread = 7.55f;
+    [SerializeField] private float opponentCardSpacing = 100f;
+    [SerializeField] private float opponentSpaceBetweenCardSets = 250f;
+    [SerializeField] private Vector3 opponentFirstRowPositionOffset = Vector3.zero;
+    [SerializeField] private Vector3 opponentNextRowPositionOffset = new Vector3(0f, 160f, 0f);
+    [SerializeField, Min(1)] private int opponentMaxCardSetsPerRow = 6;
+    [SerializeField, Min(0f)] private float opponentScaleReductionPerSet = 0.1f;
+    [SerializeField] private float opponentVerticalSpacing = 100f;
+    [SerializeField] private Vector3 opponentCardScale = Vector3.one;
+
     /// Scale applied to cards in the play area.
     public Vector3 CardScale => cardScale;
 
@@ -75,6 +89,13 @@ public class PlayManager : MonoBehaviour
         {
             Debug.LogError("Cannot add an opponent combo to the table: Played Cards Parent is not assigned.", this);
             return false;
+        }
+
+        if (opponentPlayPositionReference == null)
+        {
+            Debug.LogWarning(
+                "No Opponent Play Position Reference is assigned; opponent cards will use the player layout settings.",
+                this);
         }
 
         HashSet<GameObject> uniqueCards = new HashSet<GameObject>();
@@ -97,6 +118,7 @@ public class PlayManager : MonoBehaviour
             card.transform.SetParent(playedCardsParent, false);
             card.transform.SetAsLastSibling();
             cardsInPlay.Add(card);
+            opponentCardsInPlay.Add(card);
 
             CardMovement movement = card.GetComponent<CardMovement>();
             if (movement != null)
@@ -105,7 +127,7 @@ public class PlayManager : MonoBehaviour
             }
         }
 
-        playedCardSets.Add(opponentSet);
+        opponentPlayedCardSets.Add(opponentSet);
         UpdatePlayedCardPositions();
         Debug.Log($"[AI Play] Added {opponentSet.cards.Count} opponent card(s) to the shared table.", this);
         return true;
@@ -1095,27 +1117,69 @@ public class PlayManager : MonoBehaviour
     private void UpdatePlayedCardPositions()
     {
         cardsInPlay.RemoveAll(card => card == null);
-        if (cardsInPlay.Count == 0)
-        {
-            return;
-        }
+        opponentCardsInPlay.RemoveAll(card => card == null || !cardsInPlay.Contains(card));
 
-        playedCardSets.RemoveAll(set => set == null);
-        foreach (PlayedCardSet set in playedCardSets)
+        List<GameObject> playerCards = cardsInPlay.FindAll(card => !opponentCardsInPlay.Contains(card));
+        UpdateCardSetPositions(
+            playedCardSets,
+            playerCards,
+            playPositionReference,
+            fanSpread,
+            cardSpacing,
+            spaceBetweenCardSets,
+            firstRowPositionOffset,
+            nextRowPositionOffset,
+            maxCardSetsPerRow,
+            scaleReductionPerSet,
+            verticalSpacing,
+            cardScale);
+
+        bool hasOpponentPosition = opponentPlayPositionReference != null;
+        UpdateCardSetPositions(
+            opponentPlayedCardSets,
+            new List<GameObject>(opponentCardsInPlay),
+            hasOpponentPosition ? opponentPlayPositionReference : playPositionReference,
+            hasOpponentPosition ? opponentFanSpread : fanSpread,
+            hasOpponentPosition ? opponentCardSpacing : cardSpacing,
+            hasOpponentPosition ? opponentSpaceBetweenCardSets : spaceBetweenCardSets,
+            hasOpponentPosition ? opponentFirstRowPositionOffset : firstRowPositionOffset,
+            hasOpponentPosition ? opponentNextRowPositionOffset : nextRowPositionOffset,
+            hasOpponentPosition ? opponentMaxCardSetsPerRow : maxCardSetsPerRow,
+            hasOpponentPosition ? opponentScaleReductionPerSet : scaleReductionPerSet,
+            hasOpponentPosition ? opponentVerticalSpacing : verticalSpacing,
+            hasOpponentPosition ? opponentCardScale : cardScale);
+    }
+
+    private void UpdateCardSetPositions(
+        List<PlayedCardSet> cardSets,
+        List<GameObject> cards,
+        GameObject positionReference,
+        float layoutFanSpread,
+        float layoutCardSpacing,
+        float layoutSpaceBetweenSets,
+        Vector3 layoutFirstRowOffset,
+        Vector3 layoutNextRowOffset,
+        int layoutMaxSetsPerRow,
+        float layoutScaleReductionPerSet,
+        float layoutVerticalSpacing,
+        Vector3 layoutCardScale)
+    {
+        cardSets.RemoveAll(set => set == null);
+        foreach (PlayedCardSet set in cardSets)
         {
             if (set.cards == null)
             {
                 set.cards = new List<GameObject>();
             }
 
-            set.cards.RemoveAll(card => card == null || !cardsInPlay.Contains(card));
+            set.cards.RemoveAll(card => card == null || !cards.Contains(card));
         }
 
         PlayedCardSet ungroupedCards = new PlayedCardSet();
-        foreach (GameObject card in cardsInPlay)
+        foreach (GameObject card in cards)
         {
             bool isGrouped = false;
-            foreach (PlayedCardSet set in playedCardSets)
+            foreach (PlayedCardSet set in cardSets)
             {
                 if (set.cards.Contains(card))
                 {
@@ -1132,42 +1196,48 @@ public class PlayManager : MonoBehaviour
 
         if (ungroupedCards.cards.Count > 0)
         {
-            playedCardSets.Add(ungroupedCards);
+            cardSets.Add(ungroupedCards);
         }
 
-        playedCardSets.RemoveAll(set => set.cards.Count == 0);
-        float scaleMultiplier = 1f / (1f + Mathf.Max(0f, scaleReductionPerSet) * (playedCardSets.Count - 1));
-        Vector3 currentCardScale = cardScale * scaleMultiplier;
-        int setsPerRow = Mathf.Max(1, maxCardSetsPerRow);
-        foreach (GameObject card in cardsInPlay)
-        {
-            card.transform.localScale = currentCardScale;
-        }
-
-        if (playedCardsParent == null || playPositionReference == null)
+        cardSets.RemoveAll(set => set.cards.Count == 0);
+        if (cards.Count == 0)
         {
             return;
         }
 
-        Vector3 referencePosition = playedCardsParent.InverseTransformPoint(playPositionReference.transform.position);
-        float scaledCardSpacing = cardSpacing * scaleMultiplier;
-        float scaledSetSpacing = spaceBetweenCardSets * scaleMultiplier;
-        for (int rowStart = 0; rowStart < playedCardSets.Count; rowStart += setsPerRow)
+        float scaleMultiplier = 1f
+            / (1f + Mathf.Max(0f, layoutScaleReductionPerSet) * (cardSets.Count - 1));
+        Vector3 currentCardScale = layoutCardScale * scaleMultiplier;
+        int setsPerRow = Mathf.Max(1, layoutMaxSetsPerRow);
+        foreach (GameObject card in cards)
         {
-            int rowEnd = Mathf.Min(rowStart + setsPerRow, playedCardSets.Count);
+            card.transform.localScale = currentCardScale;
+        }
+
+        if (playedCardsParent == null || positionReference == null)
+        {
+            return;
+        }
+
+        Vector3 referencePosition = playedCardsParent.InverseTransformPoint(positionReference.transform.position);
+        float scaledCardSpacing = layoutCardSpacing * scaleMultiplier;
+        float scaledSetSpacing = layoutSpaceBetweenSets * scaleMultiplier;
+        for (int rowStart = 0; rowStart < cardSets.Count; rowStart += setsPerRow)
+        {
+            int rowEnd = Mathf.Min(rowStart + setsPerRow, cardSets.Count);
             float totalWidth = 0f;
             for (int setIndex = rowStart; setIndex < rowEnd; setIndex++)
             {
-                totalWidth += scaledCardSpacing * (playedCardSets[setIndex].cards.Count - 1);
+                totalWidth += scaledCardSpacing * (cardSets[setIndex].cards.Count - 1);
             }
 
             totalWidth += scaledSetSpacing * Mathf.Max(0, rowEnd - rowStart - 1);
             float nextSetStart = -totalWidth / 2f;
             int rowIndex = rowStart / setsPerRow;
-            Vector3 rowPositionOffset = (firstRowPositionOffset + nextRowPositionOffset * rowIndex) * scaleMultiplier;
+            Vector3 rowPositionOffset = (layoutFirstRowOffset + layoutNextRowOffset * rowIndex) * scaleMultiplier;
             for (int setIndex = rowStart; setIndex < rowEnd; setIndex++)
             {
-                PlayedCardSet set = playedCardSets[setIndex];
+                PlayedCardSet set = cardSets[setIndex];
                 int cardCount = set.cards.Count;
                 float setWidth = scaledCardSpacing * (cardCount - 1);
                 float setCenter = nextSetStart + setWidth / 2f;
@@ -1175,9 +1245,10 @@ public class PlayManager : MonoBehaviour
                 {
                     float centeredIndex = i - (cardCount - 1) / 2f;
                     float normalizedPosition = cardCount > 1 ? 2f * i / (cardCount - 1) - 1f : 0f;
-                    float verticalOffset = verticalSpacing * scaleMultiplier * (1f - normalizedPosition * normalizedPosition);
+                    float verticalOffset = layoutVerticalSpacing * scaleMultiplier
+                        * (1f - normalizedPosition * normalizedPosition);
                     GameObject card = set.cards[i];
-                    card.transform.localRotation = Quaternion.Euler(0f, 0f, fanSpread * centeredIndex);
+                    card.transform.localRotation = Quaternion.Euler(0f, 0f, layoutFanSpread * centeredIndex);
                     card.transform.localPosition = referencePosition
                         + rowPositionOffset
                         + new Vector3(setCenter + scaledCardSpacing * centeredIndex, verticalOffset, 0f);

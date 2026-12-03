@@ -122,6 +122,12 @@ namespace WildCardStudio
 
             if (currentPhase == TurnPhase.Discard && Input.GetKeyDown(KeyCode.Space))
             {
+                if (CanSkipDiscardSelection())
+                {
+                    AdvancePhase();
+                    return;
+                }
+
                 DiscardManager discardManager = FindFirstObjectByType<DiscardManager>();
                 ScoreManager scoreManager = FindFirstObjectByType<ScoreManager>();
                 if (discardManager == null)
@@ -141,6 +147,12 @@ namespace WildCardStudio
             {
                 if (currentPhase == TurnPhase.Discard)
                 {
+                    if (CanSkipDiscardSelection())
+                    {
+                        AdvancePhase();
+                        return;
+                    }
+
                     DiscardManager discardManager = FindFirstObjectByType<DiscardManager>();
                     ScoreManager scoreManager = FindFirstObjectByType<ScoreManager>();
                     if (discardManager == null)
@@ -194,12 +206,6 @@ namespace WildCardStudio
             eventDispatcher.Publish(new MatchStartedEvent(players));
         }
 
-        /// Initializes human and AI runtime players from the scene's hand and assigned AI deck.
-        public bool InitializeMatchFromScene(HandManager humanHand, AIController aiController)
-        {
-            return InitializeMatchFromScene(humanHand, aiController, null);
-        }
-
         /// Initializes players from the human visual hand and AI cards dealt from the shared draw pile.
         public bool InitializeMatchFromScene(
             HandManager humanHand,
@@ -215,6 +221,32 @@ namespace WildCardStudio
             if (aiController == null)
             {
                 Debug.LogError("Cannot initialize the match: no AIController exists in the scene.", this);
+                return false;
+            }
+
+            if (aiStartingHand == null)
+            {
+                Debug.LogError("Cannot initialize the match: starting cards must be dealt by SharedDeckManager.", this);
+                return false;
+            }
+
+            int expectedStartingHandSize = StartingHandSize;
+            if (humanHand.cardsInHand == null || humanHand.cardsInHand.Count != expectedStartingHandSize)
+            {
+                int actualCount = humanHand.cardsInHand != null ? humanHand.cardsInHand.Count : 0;
+                Debug.LogError(
+                    $"Cannot initialize the match: the human hand has {actualCount} card(s), "
+                    + $"but SharedDeckManager should deal {expectedStartingHandSize}.",
+                    this);
+                return false;
+            }
+
+            if (aiStartingHand.Count != expectedStartingHandSize)
+            {
+                Debug.LogError(
+                    $"Cannot initialize the match: the AI hand has {aiStartingHand.Count} card(s), "
+                    + $"but SharedDeckManager should deal {expectedStartingHandSize}.",
+                    this);
                 return false;
             }
 
@@ -238,9 +270,7 @@ namespace WildCardStudio
                 humanPlayer.Hand.Add(CreateCardInstance(definition, cardObject.GetInstanceID().ToString()));
             }
 
-            PlayerState aiPlayer = aiStartingHand == null
-                ? aiController.CreateAIOpponent(startingHandSize)
-                : aiController.CreateAIOpponent(aiStartingHand);
+            PlayerState aiPlayer = aiController.CreateAIOpponent(aiStartingHand);
             InitializeMatch(new List<PlayerState> { humanPlayer, aiPlayer });
             if (enemyHandDisplay == null)
             {
@@ -336,6 +366,14 @@ namespace WildCardStudio
                     this);
             }
             eventDispatcher.Publish(new PhaseChangedEvent(currentPhase, ActivePlayer, currentTurnNumber));
+            if (currentPhase == TurnPhase.ResolveTurn)
+            {
+                SynchronizeHumanHand(ActivePlayer);
+                if (FindPlayerWithNoCards() != null)
+                {
+                    ResolveTurnEnd();
+                }
+            }
         }
 
         /// Attempts to enter the discard phase from the current phase.
@@ -507,9 +545,12 @@ namespace WildCardStudio
 
             PlayerState resolvedPlayer = ActivePlayer;
             SynchronizeHumanHand(resolvedPlayer);
-            if (resolvedPlayer != null && resolvedPlayer.Hand.Count == 0)
+            PlayerState playerWithNoCards = FindPlayerWithNoCards();
+            if (playerWithNoCards != null)
             {
-                Debug.Log($"[Turn Flow] {GetPlayerLabel(resolvedPlayer)} has no cards left. Ending the match.", this);
+                Debug.Log(
+                    $"[Turn Flow] {GetPlayerLabel(playerWithNoCards)} has no cards left. Ending the match.",
+                    this);
                 ResolveMatchEnd();
                 return;
             }
@@ -748,13 +789,6 @@ namespace WildCardStudio
                     yield break;
                 }
 
-                if (player.Hand.Count == 0)
-                {
-                    Debug.Log($"[AI Discard] {GetPlayerLabel(player)} has no cards left after discarding.", this);
-                    ResolveMatchEnd();
-                    yield break;
-                }
-
                 SetAIPhase(player, TurnPhase.ResolveTurn);
                 yield return new WaitForSeconds(aiPhaseDisplayDelay);
                 ResolveTurnEnd();
@@ -901,12 +935,6 @@ namespace WildCardStudio
                     }
                 }
 
-                if (player.Hand.Count == 0)
-                {
-                    Debug.Log($"[AI Play] {GetPlayerLabel(player)} has no cards left. Ending the match.", this);
-                    ResolveMatchEnd();
-                    yield break;
-                }
             }
         }
 
@@ -1083,18 +1111,64 @@ namespace WildCardStudio
             return Mathf.Max(0f, multiplier);
         }
 
-        /// Evaluates win conditions after an action changes match state.
+        /// Evaluates the empty-hand win condition while resolving a turn.
         public void CheckWinConditionAfterAction(PlayerState player)
         {
-            if (player == null || player.Hand == null)
+            if (player == null
+                || player.Hand == null
+                || (currentPhase != TurnPhase.ResolveTurn && currentPhase != TurnPhase.AITurn))
             {
                 return;
             }
 
-            if (player.Hand.Count == 0)
+            if (player.Hand.Count == 0 && !HasCardsInScorePile())
             {
                 ResolveMatchEnd();
             }
+        }
+
+        private bool CanSkipDiscardSelection()
+        {
+            PlayerState activePlayer = ActivePlayer;
+            SynchronizeHumanHand(activePlayer);
+            return activePlayer != null
+                && activePlayer.Hand != null
+                && activePlayer.Hand.Count == 0
+                && !HasCardsInScorePile();
+        }
+
+        private bool HasCardsInScorePile()
+        {
+            ScoreManager scoreManager = FindFirstObjectByType<ScoreManager>();
+            if (scoreManager == null || scoreManager.cardsInPlay == null)
+            {
+                return false;
+            }
+
+            return scoreManager.cardsInPlay.Any(card => card != null);
+        }
+
+        private PlayerState FindPlayerWithNoCards()
+        {
+            if (players == null)
+            {
+                return null;
+            }
+
+            if (HasCardsInScorePile())
+            {
+                return null;
+            }
+
+            foreach (PlayerState player in players)
+            {
+                if (player != null && player.Hand != null && player.Hand.Count == 0)
+                {
+                    return player;
+                }
+            }
+
+            return null;
         }
 
         /// Advances the active-player index and starts that player's turn.

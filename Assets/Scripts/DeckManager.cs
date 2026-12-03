@@ -4,7 +4,7 @@ using LifeAfter;
 using WildCardStudio;
 using System;
 
-/// Builds the shared draw pile, deals starting hands, and draws from the finite card supply.
+/// Manages the live draw pile and draws from the finite card supply.
 public class DeckManager : MonoBehaviour
 {
     /// Cards in the player's original deck.
@@ -12,73 +12,68 @@ public class DeckManager : MonoBehaviour
 
     [SerializeField, Min(1), Tooltip("Maximum number of cards in the player's deck.")]
     private int maximumCardCount = 20;
+    [SerializeField, Tooltip("Automatically add card assets from Resources/Cards to the player's deck.")]
+    private bool automaticallyLoadResourceCards = true;
 
     private readonly List<Card> drawPile = new List<Card>();
     private GameController gameController;
+    private bool playerDeckPrepared;
 
     /// Cards currently available in the shared draw pile.
     public IReadOnlyList<Card> DrawPile => drawPile;
+    /// Player's configured card definitions before starting-hand dealing.
+    public IReadOnlyList<Card> PlayerDeck => allCards;
 
-    /// Loads both decks, shuffles their combined supply, and deals starting hands.
-    private void Start()
+    /// Optionally loads resource cards, then validates the player's deck for shared-deck setup.
+    public bool PreparePlayerDeck()
     {
-        Card[] cards = Resources.LoadAll<Card>("Cards");
+        if (playerDeckPrepared)
+        {
+            return allCards != null && allCards.Count > 0;
+        }
+
+        playerDeckPrepared = true;
         if (allCards == null)
         {
             allCards = new List<Card>();
         }
 
-        allCards.AddRange(cards);
-        if (!DeckSizeUtility.TryConfigureDeck(allCards, maximumCardCount, "Player deck", this))
+        if (automaticallyLoadResourceCards)
         {
-            return;
+            allCards.AddRange(Resources.LoadAll<Card>("Cards"));
         }
 
-        HandManager hand = FindFirstObjectByType<HandManager>();
-        gameController = FindFirstObjectByType<GameController>();
-        AIController aiController = FindFirstObjectByType<AIController>();
-        if (hand == null)
-        {
-            Debug.LogError("Cannot deal starting cards: no HandManager exists in the scene.", this);
-            return;
-        }
+        return DeckSizeUtility.TryConfigureDeck(allCards, maximumCardCount, "Player deck", this);
+    }
 
-        if (gameController == null)
+    /// Replaces the draw pile with the undealt cards from the combined decks.
+    public bool InitializeDrawPile(IReadOnlyList<Card> cards)
+    {
+        if (cards == null)
         {
-            Debug.LogError("Cannot deal starting cards: no GameController exists in the scene.", this);
-            return;
-        }
-
-        if (aiController == null)
-        {
-            Debug.LogError("Cannot deal starting cards: no AIController exists in the scene.", this);
-            return;
-        }
-
-        List<Card> combinedDeck = new List<Card>(allCards);
-        combinedDeck.AddRange(aiController.AIDeck);
-        combinedDeck.RemoveAll(card => card == null);
-        if (combinedDeck.Count < gameController.StartingHandSize * 2)
-        {
-            Debug.LogError(
-                $"Cannot deal starting hands: the combined decks contain {combinedDeck.Count} card(s), "
-                + $"but {gameController.StartingHandSize * 2} are required.",
-                this);
-            return;
-        }
-
-        Shuffle(combinedDeck);
-        List<Card> aiStartingHand = new List<Card>(gameController.StartingHandSize);
-        for (int i = 0; i < gameController.StartingHandSize; i++)
-        {
-            hand.AddCardToHand(combinedDeck[i]);
-            aiStartingHand.Add(combinedDeck[gameController.StartingHandSize + i]);
+            Debug.LogError("Cannot initialize the draw pile: no combined deck was provided.", this);
+            return false;
         }
 
         drawPile.Clear();
-        drawPile.AddRange(combinedDeck.GetRange(gameController.StartingHandSize * 2,
-            combinedDeck.Count - gameController.StartingHandSize * 2));
-        gameController.InitializeMatchFromScene(hand, aiController, aiStartingHand);
+        int skippedCards = 0;
+        for (int i = 0; i < cards.Count; i++)
+        {
+            if (cards[i] == null)
+            {
+                skippedCards++;
+                continue;
+            }
+
+            drawPile.Add(cards[i]);
+        }
+
+        if (skippedCards > 0)
+        {
+            Debug.LogWarning($"Skipped {skippedCards} unassigned card(s) while initializing the draw pile.", this);
+        }
+
+        return true;
     }
 
     /// Draws the next card if the game is in the draw phase.
@@ -192,7 +187,7 @@ public class DeckManager : MonoBehaviour
         Debug.Log($"Recycled {recycledCards.Count} card(s) from the discard pile into the draw pile.", this);
     }
 
-    private static void Shuffle<T>(IList<T> cards)
+    internal static void Shuffle<T>(IList<T> cards)
     {
         for (int i = cards.Count - 1; i > 0; i--)
         {
