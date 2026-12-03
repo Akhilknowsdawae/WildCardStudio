@@ -11,8 +11,10 @@ public class DiscardManager : MonoBehaviour
     [SerializeField] private GameController gameController;
     [SerializeField] private List<Card> discardedCards = new List<Card>();
     [SerializeField, Min(1)] private int cardsToDiscard = 1;
-    [SerializeField] private GameObject discardPileObject;
-    [SerializeField, Min(0f)] private float verticalOffset = 10f;
+    [SerializeField, Tooltip("Optional parent used when creating a discard visual if no preplaced card is assigned.")]
+    private GameObject discardPileObject;
+    [SerializeField, Tooltip("Existing card prefab on the discard pile, reused to display its top card.")]
+    private Transform discardPileCard;
     [SerializeField, Tooltip("Local scale applied to each discarded card visual.")]
     private Vector3 discardCardScale = new Vector3(50f, 50f, 1f);
     [SerializeField] private bool updateDiscardCardScaleContinuously;
@@ -21,25 +23,40 @@ public class DiscardManager : MonoBehaviour
     [SerializeField] private HandManager handManager;
     [SerializeField] private ScoreManager scoreManager;
 
-    private readonly List<GameObject> discardedCardVisuals = new List<GameObject>();
+    private GameObject topDiscardCardVisual;
     private GameObject cardPrefab;
+    private Transform discardPileTransform;
     private Vector3 discardPileOriginalLocalPosition;
     private Camera mainCamera;
 
     /// Read-only access to card assets that have been discarded.
     public IReadOnlyList<Card> DiscardedCards => discardedCards;
-    public GameObject TopDiscardCardVisual => discardedCardVisuals.Count > 0
-        ? discardedCardVisuals[discardedCardVisuals.Count - 1]
-        : null;
+    public GameObject TopDiscardCardVisual => discardedCards.Count > 0
+        && discardedCards[discardedCards.Count - 1] != null
+        && topDiscardCardVisual != null
+        && topDiscardCardVisual.activeInHierarchy
+            ? topDiscardCardVisual
+            : null;
     /// Required number of cards that must be selected to complete the discard.
     public int CardsToDiscard => Mathf.Max(1, cardsToDiscard);
 
     /// Saves the discard pile's resting position.
     private void Awake()
     {
-        if (discardPileObject != null)
+        if (discardPileCard != null)
         {
-            discardPileOriginalLocalPosition = discardPileObject.transform.localPosition;
+            topDiscardCardVisual = discardPileCard.gameObject;
+            discardPileTransform = discardPileCard.parent;
+        }
+
+        if (discardPileTransform == null && discardPileObject != null)
+        {
+            discardPileTransform = discardPileObject.transform;
+        }
+
+        if (discardPileTransform != null)
+        {
+            discardPileOriginalLocalPosition = discardPileTransform.localPosition;
         }
     }
 
@@ -67,15 +84,16 @@ public class DiscardManager : MonoBehaviour
             gameController = FindFirstObjectByType<GameController>();
         }
 
-        if (discardPileObject == null)
+        if (discardPileObject == null && topDiscardCardVisual == null)
         {
             Debug.LogWarning("Discarded cards will not be displayed until a Discard Pile Object is assigned.", this);
             return;
         }
 
-        if (cardPrefab == null)
+        if (cardPrefab == null && topDiscardCardVisual == null)
         {
             Debug.LogError("Cannot display discarded cards: no card prefab is assigned to the HandManager.", this);
+            RefreshDiscardPileVisuals();
             return;
         }
 
@@ -117,12 +135,9 @@ public class DiscardManager : MonoBehaviour
 
     private void UpdateDiscardCardScales()
     {
-        foreach (GameObject visual in discardedCardVisuals)
+        if (topDiscardCardVisual != null)
         {
-            if (visual != null)
-            {
-                visual.transform.localScale = discardCardScale;
-            }
+            topDiscardCardVisual.transform.localScale = discardCardScale;
         }
     }
 
@@ -218,12 +233,14 @@ public class DiscardManager : MonoBehaviour
     /// Raises the discard pile while hovered and eases it back to its resting position.
     private void UpdatePilePosition(bool isHovering)
     {
-        if (discardPileObject == null)
+        if (discardPileTransform == null && discardPileObject == null)
         {
             return;
         }
 
-        Transform pile = discardPileObject.transform;
+        Transform pile = discardPileTransform != null
+            ? discardPileTransform
+            : discardPileObject.transform;
         Vector3 targetPosition = discardPileOriginalLocalPosition;
         if (isHovering)
         {
@@ -433,63 +450,82 @@ public class DiscardManager : MonoBehaviour
         return true;
     }
 
-    /// Recreates the visual stack so the newest discard is visible at the top.
+    /// Updates the single discard visual to show the newest card or hides the empty pile.
     private void RefreshDiscardPileVisuals()
     {
-        foreach (GameObject visual in discardedCardVisuals)
+        Card topCard = discardedCards.Count > 0
+            ? discardedCards[discardedCards.Count - 1]
+            : null;
+        if (topCard == null)
         {
-            if (visual != null)
-            {
-                Destroy(visual);
-            }
-        }
-
-        discardedCardVisuals.Clear();
-        if (discardPileObject == null || cardPrefab == null)
-        {
+            SetDiscardPileVisible(false);
             return;
         }
 
-        for (int i = 0; i < discardedCards.Count; i++)
+        bool usingPreplacedCard = topDiscardCardVisual != null;
+        if (!usingPreplacedCard && (discardPileObject == null || cardPrefab == null))
         {
-            Card card = discardedCards[i];
-            if (card == null)
-            {
-                Debug.LogWarning($"Discard pile entry {i} has no card asset and cannot be displayed.", this);
-                discardedCardVisuals.Add(null);
-                continue;
-            }
+            SetDiscardPileVisible(false);
+            return;
+        }
 
-            GameObject visual = Instantiate(cardPrefab, discardPileObject.transform, false);
-            visual.name = $"{card.cardName} Discard Visual";
-            visual.transform.localPosition = Vector3.up * verticalOffset * i;
-            visual.transform.localScale = discardCardScale;
+        SetDiscardPileVisible(true);
+        if (topDiscardCardVisual == null)
+        {
+            topDiscardCardVisual = Instantiate(cardPrefab, discardPileObject.transform, false);
+        }
 
-            CardDisplay display = visual.GetComponent<CardDisplay>();
-            if (display == null)
-            {
-                Debug.LogError("Cannot display a discarded card: the card prefab has no CardDisplay component.", visual);
-                Destroy(visual);
-                discardedCardVisuals.Add(null);
-                continue;
-            }
+        topDiscardCardVisual.name = $"{topCard.cardName} Discard Visual";
+        if (!usingPreplacedCard)
+        {
+            topDiscardCardVisual.transform.localPosition = Vector3.zero;
+            topDiscardCardVisual.transform.localScale = discardCardScale;
+        }
 
-            display.cardData = card;
-            display.UpdateCardDisplay();
+        topDiscardCardVisual.SetActive(true);
 
-            CardMovement movement = visual.GetComponent<CardMovement>();
-            if (movement != null)
-            {
-                movement.enabled = false;
-            }
+        CardDisplay display = topDiscardCardVisual.GetComponent<CardDisplay>();
+        if (display == null)
+        {
+            Debug.LogError("Cannot display a discarded card: the card prefab has no CardDisplay component.", topDiscardCardVisual);
+            Destroy(topDiscardCardVisual);
+            topDiscardCardVisual = null;
+            SetDiscardPileVisible(false);
+            return;
+        }
 
-            foreach (Graphic graphic in visual.GetComponentsInChildren<Graphic>(true))
-            {
-                graphic.raycastTarget = false;
-            }
+        display.cardData = topCard;
+        display.UpdateCardDisplay();
 
-            visual.transform.SetAsLastSibling();
-            discardedCardVisuals.Add(visual);
+        CardMovement movement = topDiscardCardVisual.GetComponent<CardMovement>();
+        if (movement != null)
+        {
+            movement.enabled = false;
+        }
+
+        foreach (Graphic graphic in topDiscardCardVisual.GetComponentsInChildren<Graphic>(true))
+        {
+            graphic.raycastTarget = false;
+        }
+
+        topDiscardCardVisual.transform.SetAsLastSibling();
+    }
+
+    private void SetDiscardPileVisible(bool visible)
+    {
+        if (topDiscardCardVisual != null)
+        {
+            topDiscardCardVisual.SetActive(visible);
+        }
+
+        if (discardPileObject != null)
+        {
+            discardPileObject.SetActive(visible);
+        }
+
+        if (discardPileTransform != null && discardPileTransform.gameObject != discardPileObject)
+        {
+            discardPileTransform.gameObject.SetActive(visible);
         }
     }
 }

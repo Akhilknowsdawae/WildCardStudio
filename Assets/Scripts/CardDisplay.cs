@@ -15,8 +15,8 @@ public class CardDisplay : MonoBehaviour
 
     /// Image used for the card artwork.
     public Image cardImage;
-    /// Text used for the card rank or special rank letter.
-    public TMP_Text rankText;
+    /// Text labels used for the card rank or special rank letter.
+    public TMP_Text[] rankTexts;
     /// Suit indicator images, ordered by Suit enum value.
     public Image[] typeImages;
     /// Suit border images, ordered by Suit enum value.
@@ -50,9 +50,16 @@ public class CardDisplay : MonoBehaviour
                 : defaultCardSprite;
         }
 
-        if (rankText != null)
+        if (rankTexts != null)
         {
-            rankText.text = GetDisplayedRank();
+            string displayedRank = GetDisplayedRank();
+            foreach (TMP_Text rankText in rankTexts)
+            {
+                if (rankText != null)
+                {
+                    rankText.text = displayedRank;
+                }
+            }
         }
 
         UpdateSuitImages();

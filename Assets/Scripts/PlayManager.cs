@@ -721,10 +721,12 @@ public class PlayManager : MonoBehaviour
                 instances.Add(instance);
             }
 
-            ComboValidationResult validation = comboValidator.CanCreateCombo(instances, ComboType.Set, null);
+            ComboType comboType = ComboType.Set;
+            ComboValidationResult validation = comboValidator.CanCreateCombo(instances, comboType, null);
             if (!validation.IsValid)
             {
-                validation = comboValidator.CanCreateCombo(instances, ComboType.Straight, null);
+                comboType = ComboType.Straight;
+                validation = comboValidator.CanCreateCombo(instances, comboType, null);
             }
 
             int score = 0;
@@ -735,7 +737,9 @@ public class PlayManager : MonoBehaviour
                     : card.EffectiveValue;
             }
 
-            return score;
+            return validation.IsValid && scoreManager != null
+                ? scoreManager.ApplyComboScoreMultiplier(score, comboType, CardsShareSuit(instances))
+                : score;
         }
 
         private int CalculateAddedComboCardScore(PlayedCardSet targetSet)
@@ -751,11 +755,12 @@ public class PlayManager : MonoBehaviour
                 instances.Add(instance);
             }
 
-            ComboValidationResult validation = comboValidator.CanCreateCombo(instances, targetSet.type, null);
+            ComboType comboType = targetSet.type;
+            ComboValidationResult validation = comboValidator.CanCreateCombo(instances, comboType, null);
             if (!validation.IsValid)
             {
-                ComboType alternateType = targetSet.type == ComboType.Set ? ComboType.Straight : ComboType.Set;
-                validation = comboValidator.CanCreateCombo(instances, alternateType, null);
+                comboType = targetSet.type == ComboType.Set ? ComboType.Straight : ComboType.Set;
+                validation = comboValidator.CanCreateCombo(instances, comboType, null);
             }
 
             if (!validation.IsValid)
@@ -779,7 +784,38 @@ public class PlayManager : MonoBehaviour
                 }
             }
 
-            return score;
+            return scoreManager != null
+                ? scoreManager.ApplyComboScoreMultiplier(score, comboType, CardsShareSuit(instances))
+                : score;
+        }
+
+        private static bool CardsShareSuit(List<CardInstance> cards)
+        {
+            if (cards.Count < 2)
+            {
+                return false;
+            }
+
+            Suit firstSuit = default(Suit);
+            for (int i = 0; i < cards.Count; i++)
+            {
+                Card definition = cards[i].Definition;
+                if (definition.suit == null || definition.suit.Count == 0)
+                {
+                    return false;
+                }
+
+                if (i == 0)
+                {
+                    firstSuit = cards[i].Suit;
+                }
+                else if (cards[i].Suit != firstSuit)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private bool TryCreateCardInstance(GameObject card, out CardInstance instance)

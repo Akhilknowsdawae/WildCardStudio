@@ -108,7 +108,20 @@ public class ScoreManager : MonoBehaviour
     }
 
     /// Returns the current score for cards in the scoring area.
-    public int CurrentScoringHandScore => CalculateScoringHandScore(out _, out _);
+    public int CurrentScoringHandScore
+    {
+        get
+        {
+            int score = CalculateScoringHandScore(out _, out float scoreMultiplier);
+            return Mathf.RoundToInt(score * scoreMultiplier);
+        }
+    }
+
+    /// Applies the configured combo multiplier to a score contribution.
+    public int ApplyComboScoreMultiplier(int score, ComboType comboType, bool isFlush)
+    {
+        return Mathf.RoundToInt(score * GetComboScoreMultiplier(comboType, isFlush));
+    }
 
     /// Adds points to the match total and refreshes the total-score display.
     public void AddToTotalScore(int score)
@@ -134,9 +147,7 @@ public class ScoreManager : MonoBehaviour
         }
 
         int score = CalculateScoringHandScore(out int scoringCardCount, out float scoreMultiplier);
-        scoringHandScoreText.text = scoreMultiplier != 1f
-            ? $"{score} x{scoreMultiplier:0.##}"
-            : score.ToString();
+        scoringHandScoreText.text = $"{score} x{scoreMultiplier:0.##}";
         scoringHandScoreText.gameObject.SetActive(scoringCardCount > 0);
     }
 

@@ -4039,8 +4039,7 @@ MonoBehaviour:
   gameController: {fileID: 244256270}
   discardedCards: []
   cardsToDiscard: 1
-  discardPilePosition: {fileID: 752890067}
-  verticalOffset: 10
+  discardPileObject: {fileID: 752890063}
 --- !u!1 &1287998607
 GameObject:
   m_ObjectHideFlags: 0

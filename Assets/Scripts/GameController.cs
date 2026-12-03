@@ -36,6 +36,9 @@ namespace WildCardStudio
         [SerializeField] private bool enterAdvancesPhase = true;
         [SerializeField] private CameraState cameraState = CameraState.Normal;
 
+        [Header("Hand Controls")]
+        [SerializeField] private bool enableMouseWheelHandControls = true;
+
         [Header("Draw Rules")]
         [SerializeField] private PlayerDrawSourceRule playerDrawSourceRule = PlayerDrawSourceRule.EitherPile;
 
@@ -74,6 +77,7 @@ namespace WildCardStudio
         public bool MatchEnded => matchEnded;
         public CameraState CurrentCameraState => cameraState;
         public bool EnterAdvancesPhaseEnabled => enterAdvancesPhase;
+        public bool MouseWheelHandControlsEnabled => enableMouseWheelHandControls;
         public EventDispatcher Events => eventDispatcher;
         public IReadOnlyList<PlayerState> Players => players;
         public IReadOnlyList<Combo> ActiveCombos => activeCombos;

@@ -65,9 +65,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '10
-
-'
+  m_text: 00
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -950,9 +948,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '10
-
-'
+  m_text: 00
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -1229,7 +1225,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardDisplay
   cardData: {fileID: 11400000, guid: 4c4f94df5b00a3241beff2c9ace77f7d, type: 2}
   cardImage: {fileID: 3314427058768600563}
-  rankText: {fileID: 6985898369473223962}
+  rankTexts:
+  - {fileID: 6985898369473223962}
+  - {fileID: 8590746518658755753}
   typeImages:
   - {fileID: 651771325862636475}
   - {fileID: 4439262466422177654}
@@ -1302,6 +1300,9 @@ MonoBehaviour:
   glowEffect: {fileID: 6671359398048007895}
   playArrow: {fileID: 2592339173933570343}
   invalidComboIndicator: {fileID: 1071433902378218144}
+  objectToHideWhenPlaced: {fileID: 3316538229710607558}
+  cardBackImage: {fileID: 6643807671032473578}
+  cardBackImagePlacedLocalOffset: {x: 0, y: -0.05, z: 0}
   lerpFactor: 0.1
   tableVerticalDragMultiplier: 0.023
 --- !u!1 &5851691948694916218
