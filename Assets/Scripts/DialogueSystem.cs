@@ -304,6 +304,7 @@ public class DialogueSystem : MonoBehaviour
     public void ShowIntroDialogue()
     {
         dialogueText.text = enemyDialogue.GetIntroText(currentEnemy);
+        HandleTags(enemyDialogue.GetCurrentTags());
         StartCoroutine(TypeText());
     }
 
@@ -311,6 +312,7 @@ public class DialogueSystem : MonoBehaviour
     public void ShowWinDialogue()
     {
         dialogueText.text = enemyDialogue.GetWinText(currentEnemy);
+        HandleTags(enemyDialogue.GetCurrentTags());
         StartCoroutine(TypeText());
     }
 
@@ -318,6 +320,7 @@ public class DialogueSystem : MonoBehaviour
     public void ShowLoseDialogue()
     {
         dialogueText.text = enemyDialogue.GetLoseText(currentEnemy);
+        HandleTags(enemyDialogue.GetCurrentTags());
         StartCoroutine(TypeText());
     }
 
