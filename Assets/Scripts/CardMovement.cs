@@ -282,6 +282,8 @@ public class CardMovement : MonoBehaviour, IDragHandler, IDropHandler, IPointerD
             return;
         }
 
+        AudioManager.RequestCue(AudioManager.Cue.Click);
+
         if (isZoomedIn)
         {
             PlayManager playManager = handManager.PlayManager;

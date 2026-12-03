@@ -294,6 +294,7 @@ public class DiscardManager : MonoBehaviour
         }
 
         handManager.AddCardToHand(topCard);
+        AudioManager.RequestCue(AudioManager.Cue.CardDrawn);
         Debug.Log($"Drew {topCard.cardName} from the top of the discard pile.", this);
         gameController.AdvancePhase();
     }
@@ -441,6 +442,7 @@ public class DiscardManager : MonoBehaviour
             }
 
             discardedCards.Add(cardDataToDiscard[i]);
+            AudioManager.RequestCue(AudioManager.Cue.CardDiscarded);
             Debug.Log($"Discarded {cardDataToDiscard[i].name} from the scoring area.", selectedCard);
             Destroy(selectedCard);
         }

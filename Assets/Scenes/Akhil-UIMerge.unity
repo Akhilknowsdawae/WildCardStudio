@@ -361,6 +361,107 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
+--- !u!1 &102795327
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 102795329}
+  - component: {fileID: 102795328}
+  m_Layer: 0
+  m_Name: AudioManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &102795328
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 102795327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9cb783120bdf4b359f442639f33ad112, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AudioManager
+  masterVolume: 1
+  playbackSourceCount: 8
+  outputMixerGroup: {fileID: 24300002, guid: 3e6544581564e4440b290a3a73cd6d8d, type: 2}
+  cardDrawn:
+    clip: {fileID: 0}
+    volume: 1
+    pitch: 1
+    pitchVariation: 0
+    panStereo: 0
+  cardDiscarded:
+    clip: {fileID: 0}
+    volume: 1
+    pitch: 1
+    pitchVariation: 0
+    panStereo: 0
+  cardPlaced:
+    clip: {fileID: 0}
+    volume: 1
+    pitch: 1
+    pitchVariation: 0
+    panStereo: 0
+  playerScoreIncreased:
+    clip: {fileID: 0}
+    volume: 1
+    pitch: 1
+    pitchVariation: 0
+    panStereo: 0
+  playerScoreDecreased:
+    clip: {fileID: 0}
+    volume: 1
+    pitch: 1
+    pitchVariation: 0
+    panStereo: 0
+  enemyScoreIncreased:
+    clip: {fileID: 0}
+    volume: 1
+    pitch: 1
+    pitchVariation: 0
+    panStereo: 0
+  enemyScoreDecreased:
+    clip: {fileID: 0}
+    volume: 1
+    pitch: 1
+    pitchVariation: 0
+    panStereo: 0
+  click:
+    clip: {fileID: 0}
+    volume: 1
+    pitch: 1
+    pitchVariation: 0
+    panStereo: 0
+  buttonClick:
+    clip: {fileID: 0}
+    volume: 1
+    pitch: 1
+    pitchVariation: 0
+    panStereo: 0
+--- !u!4 &102795329
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 102795327}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.612, y: 0, z: -3.81514}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &110941913
 GameObject:
   m_ObjectHideFlags: 0
@@ -2719,8 +2820,8 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 555723214}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: -0, y: -0, z: -4.440891e-16, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2728,7 +2829,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -15, y: 268}
+  m_AnchoredPosition: {x: 67, y: 265}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &614004755
@@ -5484,7 +5585,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1593407806}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 4}
+  m_LocalPosition: {x: 0, y: 0, z: -1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5492,7 +5593,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -628}
+  m_AnchoredPosition: {x: 0, y: -504}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1620032249
@@ -7192,6 +7293,7 @@ SceneRoots:
   - {fileID: 552771979}
   - {fileID: 280299313}
   - {fileID: 244256271}
+  - {fileID: 102795329}
   - {fileID: 175667335}
   - {fileID: 1913244008}
   - {fileID: 811200640}

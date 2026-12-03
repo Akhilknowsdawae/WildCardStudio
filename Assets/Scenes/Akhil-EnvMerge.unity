@@ -369,6 +369,7 @@ GameObject:
   m_Component:
   - component: {fileID: 244256271}
   - component: {fileID: 244256270}
+  - component: {fileID: 244256272}
   m_Layer: 0
   m_Name: GameController
   m_TagString: GameController
@@ -409,6 +410,75 @@ MonoBehaviour:
   flushScoreMultiplier: 2
   baseScoreMultiplier: 1
   startingHandSize: 10
+--- !u!114 &244256272
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 244256269}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9cb783120bdf4b359f442639f33ad112, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::AudioManager
+  masterVolume: 1
+  playbackSourceCount: 8
+  outputMixerGroup: {fileID: 0}
+  cardDrawn:
+    clip: {fileID: 8300000, guid: 4575a3dedbe7dac4b8781f8312a99805, type: 3}
+    volume: 0.8
+    pitch: 1
+    pitchVariation: 0.05
+    panStereo: 0
+  cardDiscarded:
+    clip: {fileID: 8300000, guid: e0e85c4957fd69e45b97bf1a0f6d9acb, type: 3}
+    volume: 0.8
+    pitch: 1
+    pitchVariation: 0.05
+    panStereo: 0
+  cardPlaced:
+    clip: {fileID: 8300000, guid: 564dce7bf4e63964c975feccb6340beb, type: 3}
+    volume: 0.8
+    pitch: 1
+    pitchVariation: 0.05
+    panStereo: 0
+  playerScoreIncreased:
+    clip: {fileID: 8300000, guid: bf454c3a75b03084680794c1e8f31cd5, type: 3}
+    volume: 0.8
+    pitch: 1
+    pitchVariation: 0
+    panStereo: 0
+  playerScoreDecreased:
+    clip: {fileID: 8300000, guid: bf454c3a75b03084680794c1e8f31cd5, type: 3}
+    volume: 0.8
+    pitch: 0.8
+    pitchVariation: 0
+    panStereo: 0
+  enemyScoreIncreased:
+    clip: {fileID: 8300000, guid: 98cf1d931bf0c1d4badd4abfe53a5d2f, type: 3}
+    volume: 0.8
+    pitch: 1
+    pitchVariation: 0
+    panStereo: 0
+  enemyScoreDecreased:
+    clip: {fileID: 8300000, guid: 98cf1d931bf0c1d4badd4abfe53a5d2f, type: 3}
+    volume: 0.8
+    pitch: 0.8
+    pitchVariation: 0
+    panStereo: 0
+  click:
+    clip: {fileID: 8300000, guid: a2ac247183a9b5744b3da0c0a6f6188e, type: 3}
+    volume: 0.5
+    pitch: 1.1
+    pitchVariation: 0.08
+    panStereo: 0
+  buttonClick:
+    clip: {fileID: 8300000, guid: a2ac247183a9b5744b3da0c0a6f6188e, type: 3}
+    volume: 0.7
+    pitch: 1
+    pitchVariation: 0.04
+    panStereo: 0
 --- !u!4 &244256271
 Transform:
   m_ObjectHideFlags: 0

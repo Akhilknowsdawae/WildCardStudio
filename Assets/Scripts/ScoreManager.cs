@@ -127,6 +127,15 @@ public class ScoreManager : MonoBehaviour
     public void AddToTotalScore(int score)
     {
         totalScore += score;
+        if (score > 0)
+        {
+            AudioManager.RequestCue(AudioManager.Cue.PlayerScoreIncreased);
+        }
+        else if (score < 0)
+        {
+            AudioManager.RequestCue(AudioManager.Cue.PlayerScoreDecreased);
+        }
+
         RefreshTotalScore();
     }
 

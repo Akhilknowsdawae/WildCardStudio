@@ -640,6 +640,7 @@ public class PlayManager : MonoBehaviour
                 scoreManager.AddToTotalScore(scoreToAdd);
             }
 
+            AudioManager.RequestCue(AudioManager.Cue.CardPlaced);
             pendingCardPlacements.Clear();
             UpdatePlayedCardPositions();
         }
@@ -1144,6 +1145,7 @@ public class PlayManager : MonoBehaviour
                 scoreManager.AddToTotalScore(scoreForTurn);
             }
 
+            AudioManager.RequestCue(AudioManager.Cue.CardPlaced);
             UpdatePlayedCardPositions();
         }
 

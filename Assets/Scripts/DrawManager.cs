@@ -290,6 +290,7 @@ public class DrawManager : MonoBehaviour
             }
 
             cardsDrawn++;
+            AudioManager.RequestCue(AudioManager.Cue.CardDrawn);
         }
 
         if (cardsDrawn > 0 && gameController != null && gameController.CurrentPhase == TurnPhase.Draw)
