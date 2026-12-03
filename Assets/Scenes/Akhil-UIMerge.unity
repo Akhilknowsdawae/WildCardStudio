@@ -1090,8 +1090,12 @@ MonoBehaviour:
   handManager: {fileID: 1013871479}
   scoreManager: {fileID: 718370555}
   gameController: {fileID: 244256270}
-  hoverHeight: 0.2
+  hoverHeight: 0.02
   hoverMoveSpeed: 10
+  useCustomPileHeightPositions: 1
+  pileBottomLocalY: 2.219
+  pileHighestLocalY: 2.533
+  pileHeightPerCard: 0.01
 --- !u!1 &373990017
 GameObject:
   m_ObjectHideFlags: 0
@@ -2791,7 +2795,7 @@ Transform:
   m_GameObject: {fileID: 552771975}
   serializedVersion: 2
   m_LocalRotation: {x: 0.44959226, y: -0, z: -0, w: 0.8932339}
-  m_LocalPosition: {x: -0.21, y: 6.19, z: -10.45}
+  m_LocalPosition: {x: -0.21, y: 6.19, z: -11.4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5140,10 +5144,14 @@ MonoBehaviour:
   discardPileCard: {fileID: 1146556460}
   discardCardScale: {x: 60, y: 22, z: 1}
   updateDiscardCardScaleContinuously: 0
-  hoverHeight: 20
+  hoverHeight: 0.02
   hoverMoveSpeed: 10
   handManager: {fileID: 1013871479}
   scoreManager: {fileID: 718370555}
+  useCustomPileHeightPositions: 1
+  pileBottomLocalY: 2.219
+  pileHighestLocalY: 2.537
+  pileHeightPerCard: 0.01
 --- !u!1 &1287998607
 GameObject:
   m_ObjectHideFlags: 0

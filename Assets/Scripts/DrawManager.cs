@@ -18,6 +18,16 @@ public class DrawManager : MonoBehaviour
     [SerializeField, Min(0f)] private float hoverHeight = 0.2f;
     [SerializeField, Min(0f)] private float hoverMoveSpeed = 10f;
 
+    [Header("Pile Height")]
+    [SerializeField, Tooltip("When enabled, use the configured local Y endpoints instead of the pile's starting position.")]
+    private bool useCustomPileHeightPositions;
+    [SerializeField, Tooltip("Local Y position of the pile when its height is at the bottom.")]
+    private float pileBottomLocalY;
+    [SerializeField, Tooltip("Highest local Y position the pile can reach.")]
+    private float pileHighestLocalY = 0.5f;
+    [SerializeField, Min(0f), Tooltip("Local Y distance added for each card in the draw pile.")]
+    private float pileHeightPerCard = 0.01f;
+
     private Vector3 drawObjectOriginalLocalPosition;
     private Camera mainCamera;
 
@@ -101,9 +111,15 @@ public class DrawManager : MonoBehaviour
         bool pointerOverDrawObject = !interactionBlocked && !pointerOverUI && IsPointerOverDrawObject();
         bool canDrawFromDrawPile = gameController != null && gameController.CanPlayerDrawFromDrawPile;
         bool isHoveringDrawObject = pointerOverDrawObject && canDrawFromDrawPile;
+        int drawPileCount = deckManager != null ? deckManager.DrawPile.Count : drawPileCards.Count;
         UpdatePilePosition(
             drawObject != null ? drawObject.transform : null,
             drawObjectOriginalLocalPosition,
+            drawPileCount,
+            useCustomPileHeightPositions,
+            pileBottomLocalY,
+            pileHighestLocalY,
+            pileHeightPerCard,
             isHoveringDrawObject,
             hoverHeight,
             hoverMoveSpeed);
@@ -216,10 +232,15 @@ public class DrawManager : MonoBehaviour
             && (hit.transform == drawObject.transform || hit.transform.IsChildOf(drawObject.transform));
     }
 
-    /// Raises a pile while hovered and eases it back to its original position.
+    /// Sets pile height from its card count and applies hover feedback.
     private static void UpdatePilePosition(
         Transform pile,
         Vector3 originalLocalPosition,
+        int cardCount,
+        bool useCustomHeightPositions,
+        float bottomLocalY,
+        float highestLocalY,
+        float heightPerCard,
         bool isHovering,
         float hoverHeight,
         float moveSpeed)
@@ -229,7 +250,13 @@ public class DrawManager : MonoBehaviour
             return;
         }
 
-        Vector3 targetPosition = originalLocalPosition;
+        float bottom = useCustomHeightPositions ? bottomLocalY : originalLocalPosition.y;
+        float highest = useCustomHeightPositions
+            ? highestLocalY
+            : bottom + DefaultPileHeightLimit;
+        float maximumRise = Mathf.Max(0f, highest - bottom);
+        float rise = Mathf.Min(Mathf.Max(0, cardCount) * Mathf.Max(0f, heightPerCard), maximumRise);
+        Vector3 targetPosition = new Vector3(originalLocalPosition.x, bottom + rise, originalLocalPosition.z);
         if (isHovering)
         {
             targetPosition += Vector3.up * hoverHeight;
@@ -242,6 +269,8 @@ public class DrawManager : MonoBehaviour
                 targetPosition,
                 1f - Mathf.Exp(-moveSpeed * Time.deltaTime));
     }
+
+    private const float DefaultPileHeightLimit = 0.5f;
 
     /// Validates the turn state and requests the configured number of deck draws.
     private void DrawCards()

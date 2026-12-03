@@ -776,6 +776,10 @@ MonoBehaviour:
   gameController: {fileID: 244256270}
   hoverHeight: 0.2
   hoverMoveSpeed: 10
+  useCustomPileHeightPositions: 1
+  pileBottomLocalY: 2.593
+  pileHighestLocalY: 3.193
+  pileHeightPerCard: 0.015
   discardPileHoverHeight: 20
   discardPileHoverMoveSpeed: 10
 --- !u!1 &381951624
@@ -4110,6 +4114,10 @@ MonoBehaviour:
   discardedCards: []
   cardsToDiscard: 1
   discardPileObject: {fileID: 752890063}
+  useCustomPileHeightPositions: 1
+  pileBottomLocalY: 2.593
+  pileHighestLocalY: 3.193
+  pileHeightPerCard: 0.015
 --- !u!1 &1287998607
 GameObject:
   m_ObjectHideFlags: 0

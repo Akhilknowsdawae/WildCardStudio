@@ -23,6 +23,16 @@ public class DiscardManager : MonoBehaviour
     [SerializeField] private HandManager handManager;
     [SerializeField] private ScoreManager scoreManager;
 
+    [Header("Pile Height")]
+    [SerializeField, Tooltip("When enabled, use the configured local Y endpoints instead of the pile's starting position.")]
+    private bool useCustomPileHeightPositions;
+    [SerializeField, Tooltip("Local Y position of the pile when its height is at the bottom.")]
+    private float pileBottomLocalY;
+    [SerializeField, Tooltip("Highest local Y position the pile can reach.")]
+    private float pileHighestLocalY = 0.5f;
+    [SerializeField, Min(0f), Tooltip("Local Y distance added for each card in the discard pile.")]
+    private float pileHeightPerCard = 0.01f;
+
     private GameObject topDiscardCardVisual;
     private GameObject cardPrefab;
     private Transform discardPileTransform;
@@ -230,7 +240,7 @@ public class DiscardManager : MonoBehaviour
                 || hit.transform.IsChildOf(topCardVisual.transform));
     }
 
-    /// Raises the discard pile while hovered and eases it back to its resting position.
+    /// Sets discard-pile height from its card count and applies hover feedback.
     private void UpdatePilePosition(bool isHovering)
     {
         if (discardPileTransform == null && discardPileObject == null)
@@ -241,7 +251,18 @@ public class DiscardManager : MonoBehaviour
         Transform pile = discardPileTransform != null
             ? discardPileTransform
             : discardPileObject.transform;
-        Vector3 targetPosition = discardPileOriginalLocalPosition;
+        float bottom = useCustomPileHeightPositions
+            ? pileBottomLocalY
+            : discardPileOriginalLocalPosition.y;
+        float highest = useCustomPileHeightPositions
+            ? pileHighestLocalY
+            : bottom + DefaultPileHeightLimit;
+        float maximumRise = Mathf.Max(0f, highest - bottom);
+        float rise = Mathf.Min(Mathf.Max(0, discardedCards.Count) * Mathf.Max(0f, pileHeightPerCard), maximumRise);
+        Vector3 targetPosition = new Vector3(
+            discardPileOriginalLocalPosition.x,
+            bottom + rise,
+            discardPileOriginalLocalPosition.z);
         if (isHovering)
         {
             targetPosition += Vector3.up * hoverHeight;
@@ -254,6 +275,8 @@ public class DiscardManager : MonoBehaviour
                 targetPosition,
                 1f - Mathf.Exp(-hoverMoveSpeed * Time.deltaTime));
     }
+
+    private const float DefaultPileHeightLimit = 0.5f;
 
     /// Takes the top discard card, if present, and advances to Play after drawing it.
     private void DrawFromDiscardPile()
