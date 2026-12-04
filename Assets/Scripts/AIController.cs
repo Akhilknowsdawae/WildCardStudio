@@ -108,6 +108,8 @@ namespace WildCardStudio
         private DrawEvaluator drawEvaluator;
         private DiscardEvaluator discardEvaluator;
         private EnemyCharmManager enemyCharmManager;
+        private GameController gameController;
+        private PlayerState scoreOwner;
 
         public EnemyAIHandAnalysis LastHandAnalysis { get; private set; }
         public GameObject AIOpponentGameObject => aiOpponentGameObject;
@@ -225,6 +227,7 @@ namespace WildCardStudio
                 return null;
             }
 
+            scoreOwner = player;
             InitializeSystems();
             // Analyze once so logging and candidate evaluation use the same hand state.
             LastHandAnalysis = comboEvaluator.Analyze(player.Hand, unseenCards);
@@ -388,6 +391,7 @@ namespace WildCardStudio
                 return false;
             }
 
+            scoreOwner = player;
             InitializeSystems();
             LastHandAnalysis = comboEvaluator.Analyze(player.Hand, unseenCards);
             Debug.Log(
@@ -444,6 +448,11 @@ namespace WildCardStudio
             comboValidator = new BasicComboValidator();
             handAnalyzer = new HandAnalyzer(comboValidator);
             probabilityCalculator = new DeckProbabilityCalculator();
+            if (gameController == null)
+            {
+                gameController = FindFirstObjectByType<GameController>();
+            }
+
             if (enemyCharmManager == null)
             {
                 enemyCharmManager = FindFirstObjectByType<EnemyCharmManager>();
@@ -454,8 +463,28 @@ namespace WildCardStudio
                 comboValidator,
                 probabilityCalculator,
                 adjustedSettings,
-                enemyCharmManager != null
-                    ? new Func<CardInstance, float>(enemyCharmManager.GetEnemyCardScoreMultiplier)
+                gameController != null
+                    ? new Func<CardInstance, float>(card =>
+                        gameController.GetCardCharmScoreMultiplier(scoreOwner, card))
+                    : enemyCharmManager != null
+                        ? new Func<CardInstance, float>(enemyCharmManager.GetEnemyCardScoreMultiplier)
+                    : null,
+                gameController != null
+                    ? new Func<CardInstance, float>(_ =>
+                        gameController.GetStraightCardScoreBonus(scoreOwner))
+                    : enemyCharmManager != null
+                        ? new Func<CardInstance, float>(_ =>
+                            enemyCharmManager.GetEnemyStraightCardScoreBonus())
+                    : null,
+                gameController != null
+                    ? new Func<CardInstance, float>(_ =>
+                        gameController.GetStraightCardScoreBonus(
+                            scoreOwner,
+                            CharmScoreTiming.AfterScoreMultiplier))
+                    : enemyCharmManager != null
+                        ? new Func<CardInstance, float>(_ =>
+                            enemyCharmManager.GetEnemyStraightCardScoreBonus(
+                                CharmScoreTiming.AfterScoreMultiplier))
                     : null);
             drawEvaluator = new DrawEvaluator(adjustedSettings, comboEvaluator);
             discardEvaluator = new DiscardEvaluator(adjustedSettings, comboEvaluator);

@@ -265,7 +265,7 @@ namespace WildCardStudio
                     continue;
                 }
 
-                if (!ShouldCharmTarget(charm, targetOwner))
+                if (!ShouldCharmAffectScore(targetOwner))
                 {
                     continue;
                 }
@@ -280,6 +280,30 @@ namespace WildCardStudio
             }
 
             return Mathf.Max(0f, multiplier);
+        }
+
+        public float GetStraightCardScoreBonus(
+            PlayerState targetOwner,
+            CharmScoreTiming timing = CharmScoreTiming.BeforeScoreMultiplier)
+        {
+            float bonus = 0f;
+            foreach (CharmDefinition charm in GetActiveCharmDefinitions())
+            {
+                if (charm?.EffectType == "AddStraightCardScoreBonus"
+                    && charm.Parameters != null
+                    && charm.Parameters.StraightCardScoreBonusTiming == timing
+                    && ShouldCharmAffectScore(targetOwner))
+                {
+                    bonus += Mathf.Max(0f, charm.Parameters.StraightCardScoreBonus);
+                }
+            }
+
+            return bonus;
+        }
+
+        private bool ShouldCharmAffectScore(PlayerState targetOwner)
+        {
+            return owner != null && targetOwner == owner;
         }
 
         public int GetMinimumStraightLength(PlayerState targetOwner)

@@ -1079,16 +1079,21 @@ namespace WildCardStudio
         /// Applies the configured combo and base score multipliers to a validated combo.
         private float CalculateComboScore(Combo combo, ComboScoringContext scoringContext)
         {
-            float baseScore = combo.Cards.Sum(card => scoringContext.GetCardScore(card, combo.Cards));
-            foreach (CardInstance card in combo.Cards)
-            {
-                float charmMultiplier = GetCardCharmScoreMultiplier(combo.Owner, card);
-                baseScore +=
-                    scoringContext.GetCardScore(card, combo.Cards) * (charmMultiplier - 1f);
-            }
+            float baseScore = combo.Cards.Sum(card => ApplyCardCharmScoreModifiers(
+                combo.Owner,
+                card,
+                scoringContext.GetCardScore(card, combo.Cards),
+                combo.Type));
 
             bool isFlush = combo.Cards.All(card => card.Suit == combo.Cards[0].Suit);
-            return baseScore * GetComboScoreMultiplier(combo.Type, isFlush);
+            float score = baseScore * GetComboScoreMultiplier(combo.Type, isFlush);
+            if (combo.Type == ComboType.Straight)
+            {
+                score += combo.Cards.Count
+                    * GetStraightCardScoreBonus(combo.Owner, CharmScoreTiming.AfterScoreMultiplier);
+            }
+
+            return score;
         }
 
         /// Returns the active minimum straight length for a player from equipped Charm rules.
@@ -1118,6 +1123,46 @@ namespace WildCardStudio
             }
 
             return Mathf.Max(0f, multiplier);
+        }
+
+        public float GetStraightCardScoreBonus(
+            PlayerState targetOwner,
+            CharmScoreTiming timing = CharmScoreTiming.BeforeScoreMultiplier)
+        {
+            float bonus = 0f;
+            foreach (PlayerCharmManager manager in FindObjectsByType<PlayerCharmManager>(FindObjectsSortMode.None))
+            {
+                bonus += manager.GetStraightCardScoreBonus(targetOwner, timing);
+            }
+
+            foreach (EnemyCharmManager manager in FindObjectsByType<EnemyCharmManager>(FindObjectsSortMode.None))
+            {
+                bonus += manager.GetStraightCardScoreBonus(targetOwner, timing);
+            }
+
+            return Mathf.Max(0f, bonus);
+        }
+
+        public float ApplyCardCharmScoreModifiers(
+            PlayerState targetOwner,
+            CardInstance card,
+            float baseCardScore,
+            ComboType comboType)
+        {
+            if (card == null)
+            {
+                return 0f;
+            }
+
+            float score = baseCardScore * GetCardCharmScoreMultiplier(targetOwner, card);
+            if (comboType == ComboType.Straight)
+            {
+                score += GetStraightCardScoreBonus(
+                    targetOwner,
+                    CharmScoreTiming.BeforeScoreMultiplier);
+            }
+
+            return Mathf.Max(0f, score);
         }
 
         /// Evaluates the empty-hand win condition while resolving a turn.

@@ -730,17 +730,24 @@ public class PlayManager : MonoBehaviour
                 validation = comboValidator.CanCreateCombo(instances, comboType, null);
             }
 
-            int score = 0;
+            float score = 0f;
             foreach (CardInstance card in instances)
             {
-                score += validation.IsValid
+                int cardScore = validation.IsValid
                     ? validation.ScoringContext.GetCardScore(card, instances)
                     : card.EffectiveValue;
+                score += validation.IsValid && scoreManager != null
+                    ? scoreManager.GetCharmAdjustedCardScore(card, comboType, cardScore)
+                    : cardScore;
             }
 
             return validation.IsValid && scoreManager != null
-                ? scoreManager.ApplyComboScoreMultiplier(score, comboType, CardsShareSuit(instances))
-                : score;
+                ? scoreManager.ApplyComboScoreMultiplier(
+                    score,
+                    comboType,
+                    CardsShareSuit(instances),
+                    comboType == ComboType.Straight ? instances.Count : 0)
+                : Mathf.RoundToInt(score);
         }
 
         private int CalculateAddedComboCardScore(PlayedCardSet targetSet)
@@ -770,7 +777,8 @@ public class PlayManager : MonoBehaviour
                 return 0;
             }
 
-            int score = 0;
+            float score = 0f;
+            int scoredCardCount = 0;
             foreach (PendingCardPlacement placement in pendingCardPlacements)
             {
                 if (placement.targetSet != targetSet || placement.card == null)
@@ -781,13 +789,22 @@ public class PlayManager : MonoBehaviour
                 int cardIndex = targetSet.cards.IndexOf(placement.card);
                 if (cardIndex >= 0)
                 {
-                    score += validation.ScoringContext.GetCardScore(instances[cardIndex], instances);
+                    CardInstance card = instances[cardIndex];
+                    int cardScore = validation.ScoringContext.GetCardScore(card, instances);
+                    score += scoreManager != null
+                        ? scoreManager.GetCharmAdjustedCardScore(card, comboType, cardScore)
+                        : cardScore;
+                    scoredCardCount++;
                 }
             }
 
             return scoreManager != null
-                ? scoreManager.ApplyComboScoreMultiplier(score, comboType, CardsShareSuit(instances))
-                : score;
+                ? scoreManager.ApplyComboScoreMultiplier(
+                    score,
+                    comboType,
+                    CardsShareSuit(instances),
+                    comboType == ComboType.Straight ? scoredCardCount : 0)
+                : Mathf.RoundToInt(score);
         }
 
         private static bool CardsShareSuit(List<CardInstance> cards)

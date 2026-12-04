@@ -9,21 +9,22 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
-  m_Name: PrototypeEnemyCharm
-  m_EditorClassIdentifier: Assembly-CSharp:WildCardStudio:NormalCharmDefinition
-  Id: 0002
-  DisplayName: PrototypeEnemyCharm
-  Description: 
+  m_Script: {fileID: 11500000, guid: bf55d62e4ea74ea5815d2f8608c28e0b, type: 3}
+  m_Name: Prototype_PlayerCharm
+  m_EditorClassIdentifier: Assembly-CSharp::WildCardStudio.NormalCharmDefinition
+  Id: 0001
+  DisplayName: Player Charm
+  Description: +1 to every card in a straight
   Icon: {fileID: 0}
-  Scope: 1
-  TriggerEvent: CardPlaced
-  EffectType: AddScoreMultiplier
+  Scope: 0
+  TriggerEvent: 
+  EffectType: AddStraightCardScoreBonus
   Parameters:
     TargetRank: 0
     TargetMinimumStraightLength: 0
     ExtraCardCount: 0
-    ScoreMultiplier: 1.5
+    ScoreMultiplier: 1
+    StraightCardScoreBonus: 1
     StatusDuration: 0
     AffectExistingCards: 0
     AffectNewCards: 0

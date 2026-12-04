@@ -114,7 +114,7 @@ namespace WildCardStudio
                     || charm == null
                     || charm.EffectType != "AddScoreMultiplier"
                     || charm.Parameters == null
-                    || !ShouldCharmTarget(charm, targetOwner))
+                    || !ShouldCharmAffectScore(targetOwner))
                 {
                     continue;
                 }
@@ -134,6 +134,40 @@ namespace WildCardStudio
         {
             ResolveOwner();
             return GetCardScoreMultiplier(card, owner);
+        }
+
+        public float GetStraightCardScoreBonus(
+            PlayerState targetOwner,
+            CharmScoreTiming timing = CharmScoreTiming.BeforeScoreMultiplier)
+        {
+            ResolveOwner();
+            float bonus = 0f;
+            foreach (EnemyCharmSlot slot in enemyCharms)
+            {
+                CharmDefinition charm = slot?.Charm;
+                if (slot?.Enabled == true
+                    && charm?.EffectType == "AddStraightCardScoreBonus"
+                    && charm.Parameters != null
+                    && charm.Parameters.StraightCardScoreBonusTiming == timing
+                    && ShouldCharmAffectScore(targetOwner))
+                {
+                    bonus += Mathf.Max(0f, charm.Parameters.StraightCardScoreBonus);
+                }
+            }
+
+            return bonus;
+        }
+
+        private bool ShouldCharmAffectScore(PlayerState targetOwner)
+        {
+            return owner != null && targetOwner == owner;
+        }
+
+        public float GetEnemyStraightCardScoreBonus(
+            CharmScoreTiming timing = CharmScoreTiming.BeforeScoreMultiplier)
+        {
+            ResolveOwner();
+            return GetStraightCardScoreBonus(owner, timing);
         }
 
         private bool ShouldCharmTarget(CharmDefinition charm, PlayerState targetOwner)
