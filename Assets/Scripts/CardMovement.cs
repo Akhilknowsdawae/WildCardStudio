@@ -38,9 +38,17 @@ public class CardMovement : MonoBehaviour, IDragHandler, IDropHandler, IPointerD
     [SerializeField] private GameObject glowEffect;
     [SerializeField] private GameObject playArrow;
     [SerializeField] private GameObject invalidComboIndicator;
+    [SerializeField, Tooltip("Game object to hide while this card is placed face down.")]
+    private GameObject objectToHideWhenPlaced;
+    [SerializeField, Tooltip("Card back image to move down while this card is placed face down.")]
+    private Transform cardBackImage;
+    [SerializeField, Tooltip("Local-space offset applied to the card back image while placed.")]
+    private Vector3 cardBackImagePlacedLocalOffset = new Vector3(0f, -0.05f, 0f);
     [SerializeField] private float lerpFactor = 0.1f; // Lerp factor for smooth movement
     [SerializeField, Range(0f, 1f), Tooltip("Scales vertical mouse movement for cards dragged from the score hand onto the table.")]
     private float tableVerticalDragMultiplier = 0.5f;
+    private bool objectWasActiveBeforePlacement;
+    private Vector3 cardBackImageOriginalLocalPosition;
 
     /// Caches scene components and the card's initial transform.
     void Awake()
@@ -57,6 +65,16 @@ public class CardMovement : MonoBehaviour, IDragHandler, IDropHandler, IPointerD
         originalScale = rectTransform.localScale;
         originalRotation = rectTransform.localRotation;
         originalPosition = rectTransform.localPosition;
+        if (objectToHideWhenPlaced != null)
+        {
+            objectWasActiveBeforePlacement = objectToHideWhenPlaced.activeSelf;
+        }
+
+        if (cardBackImage != null)
+        {
+            cardBackImageOriginalLocalPosition = cardBackImage.localPosition;
+        }
+
         if (invalidComboIndicator != null)
         {
             invalidComboIndicator.SetActive(false);
@@ -263,6 +281,8 @@ public class CardMovement : MonoBehaviour, IDragHandler, IDropHandler, IPointerD
         {
             return;
         }
+
+        AudioManager.RequestCue(AudioManager.Cue.Click);
 
         if (isZoomedIn)
         {
@@ -670,6 +690,7 @@ public class CardMovement : MonoBehaviour, IDragHandler, IDropHandler, IPointerD
         isSelected = false;
         isComboSelectionHighlighted = false;
         currentState = 0;
+        SetPlacedDownVisuals(true);
         rectTransform.localScale = originalScale;
         if (glowEffect != null)
         {
@@ -696,6 +717,7 @@ public class CardMovement : MonoBehaviour, IDragHandler, IDropHandler, IPointerD
         isSelected = false;
         isComboSelectionHighlighted = false;
         currentState = 0;
+        SetPlacedDownVisuals(false);
         rectTransform.localScale = originalScale;
         if (glowEffect != null)
         {
@@ -705,6 +727,20 @@ public class CardMovement : MonoBehaviour, IDragHandler, IDropHandler, IPointerD
         if (playArrow != null)
         {
             playArrow.SetActive(false);
+        }
+    }
+
+    private void SetPlacedDownVisuals(bool placedDown)
+    {
+        if (objectToHideWhenPlaced != null)
+        {
+            objectToHideWhenPlaced.SetActive(placedDown ? false : objectWasActiveBeforePlacement);
+        }
+
+        if (cardBackImage != null)
+        {
+            cardBackImage.localPosition = cardBackImageOriginalLocalPosition
+                + (placedDown ? cardBackImagePlacedLocalOffset : Vector3.zero);
         }
     }
 

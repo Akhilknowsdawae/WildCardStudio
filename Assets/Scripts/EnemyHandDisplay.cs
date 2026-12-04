@@ -26,6 +26,7 @@ public sealed class EnemyHandDisplay : MonoBehaviour
     private readonly List<string> handCardIds = new List<string>();
     private readonly List<string> scoringCardIds = new List<string>();
     private readonly HashSet<string> desiredCardIds = new HashSet<string>();
+    private readonly Dictionary<PlayerState, float> displayedScores = new Dictionary<PlayerState, float>();
     private PlayerState synchronizedPlayer;
     private Vector3 cachedHandCardScale;
     private Vector3 cachedScoringCardScale;
@@ -247,6 +248,25 @@ public sealed class EnemyHandDisplay : MonoBehaviour
                 .Where(combo => combo != null && combo.Owner == player)
                 .Sum(combo => combo.Score);
         totalScoreText.text = score.ToString("0.#");
+
+        if (player == null || player.IsHuman)
+        {
+            return;
+        }
+
+        if (displayedScores.TryGetValue(player, out float previousScore))
+        {
+            if (score > previousScore)
+            {
+                AudioManager.RequestCue(AudioManager.Cue.EnemyScoreIncreased);
+            }
+            else if (score < previousScore)
+            {
+                AudioManager.RequestCue(AudioManager.Cue.EnemyScoreDecreased);
+            }
+        }
+
+        displayedScores[player] = score;
     }
 
     private GameObject CreateCardVisual(CardInstance card)

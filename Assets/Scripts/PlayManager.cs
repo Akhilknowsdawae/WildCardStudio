@@ -640,6 +640,7 @@ public class PlayManager : MonoBehaviour
                 scoreManager.AddToTotalScore(scoreToAdd);
             }
 
+            AudioManager.RequestCue(AudioManager.Cue.CardPlaced);
             pendingCardPlacements.Clear();
             UpdatePlayedCardPositions();
         }
@@ -721,21 +722,32 @@ public class PlayManager : MonoBehaviour
                 instances.Add(instance);
             }
 
-            ComboValidationResult validation = comboValidator.CanCreateCombo(instances, ComboType.Set, null);
+            ComboType comboType = ComboType.Set;
+            ComboValidationResult validation = comboValidator.CanCreateCombo(instances, comboType, null);
             if (!validation.IsValid)
             {
-                validation = comboValidator.CanCreateCombo(instances, ComboType.Straight, null);
+                comboType = ComboType.Straight;
+                validation = comboValidator.CanCreateCombo(instances, comboType, null);
             }
 
-            int score = 0;
+            float score = 0f;
             foreach (CardInstance card in instances)
             {
-                score += validation.IsValid
+                int cardScore = validation.IsValid
                     ? validation.ScoringContext.GetCardScore(card, instances)
                     : card.EffectiveValue;
+                score += validation.IsValid && scoreManager != null
+                    ? scoreManager.GetCharmAdjustedCardScore(card, comboType, cardScore)
+                    : cardScore;
             }
 
-            return score;
+            return validation.IsValid && scoreManager != null
+                ? scoreManager.ApplyComboScoreMultiplier(
+                    score,
+                    comboType,
+                    CardsShareSuit(instances),
+                    comboType == ComboType.Straight ? instances.Count : 0)
+                : Mathf.RoundToInt(score);
         }
 
         private int CalculateAddedComboCardScore(PlayedCardSet targetSet)
@@ -751,11 +763,12 @@ public class PlayManager : MonoBehaviour
                 instances.Add(instance);
             }
 
-            ComboValidationResult validation = comboValidator.CanCreateCombo(instances, targetSet.type, null);
+            ComboType comboType = targetSet.type;
+            ComboValidationResult validation = comboValidator.CanCreateCombo(instances, comboType, null);
             if (!validation.IsValid)
             {
-                ComboType alternateType = targetSet.type == ComboType.Set ? ComboType.Straight : ComboType.Set;
-                validation = comboValidator.CanCreateCombo(instances, alternateType, null);
+                comboType = targetSet.type == ComboType.Set ? ComboType.Straight : ComboType.Set;
+                validation = comboValidator.CanCreateCombo(instances, comboType, null);
             }
 
             if (!validation.IsValid)
@@ -764,7 +777,8 @@ public class PlayManager : MonoBehaviour
                 return 0;
             }
 
-            int score = 0;
+            float score = 0f;
+            int scoredCardCount = 0;
             foreach (PendingCardPlacement placement in pendingCardPlacements)
             {
                 if (placement.targetSet != targetSet || placement.card == null)
@@ -775,11 +789,51 @@ public class PlayManager : MonoBehaviour
                 int cardIndex = targetSet.cards.IndexOf(placement.card);
                 if (cardIndex >= 0)
                 {
-                    score += validation.ScoringContext.GetCardScore(instances[cardIndex], instances);
+                    CardInstance card = instances[cardIndex];
+                    int cardScore = validation.ScoringContext.GetCardScore(card, instances);
+                    score += scoreManager != null
+                        ? scoreManager.GetCharmAdjustedCardScore(card, comboType, cardScore)
+                        : cardScore;
+                    scoredCardCount++;
                 }
             }
 
-            return score;
+            return scoreManager != null
+                ? scoreManager.ApplyComboScoreMultiplier(
+                    score,
+                    comboType,
+                    CardsShareSuit(instances),
+                    comboType == ComboType.Straight ? scoredCardCount : 0)
+                : Mathf.RoundToInt(score);
+        }
+
+        private static bool CardsShareSuit(List<CardInstance> cards)
+        {
+            if (cards.Count < 2)
+            {
+                return false;
+            }
+
+            Suit firstSuit = default(Suit);
+            for (int i = 0; i < cards.Count; i++)
+            {
+                Card definition = cards[i].Definition;
+                if (definition.suit == null || definition.suit.Count == 0)
+                {
+                    return false;
+                }
+
+                if (i == 0)
+                {
+                    firstSuit = cards[i].Suit;
+                }
+                else if (cards[i].Suit != firstSuit)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private bool TryCreateCardInstance(GameObject card, out CardInstance instance)
@@ -1108,6 +1162,7 @@ public class PlayManager : MonoBehaviour
                 scoreManager.AddToTotalScore(scoreForTurn);
             }
 
+            AudioManager.RequestCue(AudioManager.Cue.CardPlaced);
             UpdatePlayedCardPositions();
         }
 

@@ -108,12 +108,74 @@ public class ScoreManager : MonoBehaviour
     }
 
     /// Returns the current score for cards in the scoring area.
-    public int CurrentScoringHandScore => CalculateScoringHandScore(out _, out _);
+    public int CurrentScoringHandScore
+    {
+        get
+        {
+            float score = CalculateScoringHandScore(
+                out _,
+                out float scoreMultiplier,
+                out float afterMultiplierBonus);
+            return Mathf.RoundToInt(score * scoreMultiplier + afterMultiplierBonus);
+        }
+    }
+
+    /// Applies the configured combo multiplier to a score contribution.
+    public int ApplyComboScoreMultiplier(
+        int score,
+        ComboType comboType,
+        bool isFlush,
+        int straightCardCount = 0)
+    {
+        return ApplyComboScoreMultiplier((float)score, comboType, isFlush, straightCardCount);
+    }
+
+    public int ApplyComboScoreMultiplier(
+        float score,
+        ComboType comboType,
+        bool isFlush,
+        int straightCardCount = 0)
+    {
+        float totalScore = score * GetComboScoreMultiplier(comboType, isFlush);
+        totalScore += GetAfterMultiplierStraightBonus(comboType, straightCardCount);
+        return Mathf.RoundToInt(totalScore);
+    }
+
+    public float GetCharmAdjustedCardScore(CardInstance card, ComboType comboType, int baseCardScore)
+    {
+        if (card == null)
+        {
+            return 0f;
+        }
+
+        if (gameController == null)
+        {
+            gameController = FindFirstObjectByType<GameController>();
+        }
+
+        PlayerState scoringOwner = GetScoringOwner();
+        return gameController != null && scoringOwner != null
+            ? gameController.ApplyCardCharmScoreModifiers(
+                scoringOwner,
+                card,
+                baseCardScore,
+                comboType)
+            : baseCardScore;
+    }
 
     /// Adds points to the match total and refreshes the total-score display.
     public void AddToTotalScore(int score)
     {
         totalScore += score;
+        if (score > 0)
+        {
+            AudioManager.RequestCue(AudioManager.Cue.PlayerScoreIncreased);
+        }
+        else if (score < 0)
+        {
+            AudioManager.RequestCue(AudioManager.Cue.PlayerScoreDecreased);
+        }
+
         RefreshTotalScore();
     }
 
@@ -133,19 +195,26 @@ public class ScoreManager : MonoBehaviour
             return;
         }
 
-        int score = CalculateScoringHandScore(out int scoringCardCount, out float scoreMultiplier);
-        scoringHandScoreText.text = scoreMultiplier != 1f
-            ? $"{score} x{scoreMultiplier:0.##}"
-            : score.ToString();
+        float score = CalculateScoringHandScore(
+            out int scoringCardCount,
+            out float scoreMultiplier,
+            out float afterMultiplierBonus);
+        scoringHandScoreText.text = afterMultiplierBonus > 0f
+            ? $"{score:0.#} x{scoreMultiplier:0.##} +{afterMultiplierBonus:0.#}"
+            : $"{score:0.#} x{scoreMultiplier:0.##}";
         scoringHandScoreText.gameObject.SetActive(scoringCardCount > 0);
     }
 
     /// Converts cards to instances and calculates set or straight scoring with flush bonuses.
-    private int CalculateScoringHandScore(out int scoringCardCount, out float scoreMultiplier)
+    private float CalculateScoringHandScore(
+        out int scoringCardCount,
+        out float scoreMultiplier,
+        out float afterMultiplierBonus)
     {
         List<CardInstance> scoringCards = new List<CardInstance>();
         scoringCardCount = 0;
         scoreMultiplier = 1f;
+        afterMultiplierBonus = 0f;
         bool allCardsHaveSuit = true;
         bool allSuitsMatch = true;
         Suit scoringSuit = default(Suit);
@@ -207,12 +276,13 @@ public class ScoreManager : MonoBehaviour
             validation = validator.CanCreateCombo(scoringCards, comboType, null);
         }
 
-        int score = 0;
+        float score = 0f;
         if (validation.IsValid)
         {
             foreach (CardInstance card in scoringCards)
             {
-                score += validation.ScoringContext.GetCardScore(card, scoringCards);
+                int cardScore = validation.ScoringContext.GetCardScore(card, scoringCards);
+                score += GetCharmAdjustedCardScore(card, comboType, cardScore);
             }
         }
         else
@@ -230,9 +300,50 @@ public class ScoreManager : MonoBehaviour
         if (validation.IsValid)
         {
             scoreMultiplier = GetComboScoreMultiplier(comboType, flushBonusActive);
+            afterMultiplierBonus = GetAfterMultiplierStraightBonus(
+                comboType,
+                comboType == ComboType.Straight ? scoringCards.Count : 0);
         }
 
         return score;
+    }
+
+    private float GetAfterMultiplierStraightBonus(ComboType comboType, int cardCount)
+    {
+        if (comboType != ComboType.Straight || cardCount <= 0)
+        {
+            return 0f;
+        }
+
+        if (gameController == null)
+        {
+            gameController = FindFirstObjectByType<GameController>();
+        }
+
+        PlayerState scoringOwner = GetScoringOwner();
+        return gameController != null && scoringOwner != null
+            ? cardCount * gameController.GetStraightCardScoreBonus(
+                scoringOwner,
+                CharmScoreTiming.AfterScoreMultiplier)
+            : 0f;
+    }
+
+    private PlayerState GetScoringOwner()
+    {
+        if (gameController?.Players == null)
+        {
+            return null;
+        }
+
+        foreach (PlayerState player in gameController.Players)
+        {
+            if (player != null && player.IsHuman)
+            {
+                return player;
+            }
+        }
+
+        return null;
     }
 
     private float GetComboScoreMultiplier(ComboType comboType, bool isFlush)

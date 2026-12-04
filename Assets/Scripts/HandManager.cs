@@ -13,9 +13,7 @@ public class HandManager : MonoBehaviour
         /// Normal hand view.
         Neutral,
         /// Table view with scoring cards shown as a zoomed-in hand.
-        ZoomedIn,
-        /// View used while the hand is hidden.
-        HandsHidden
+        ZoomedIn
     }
 
     private struct ScoreCardCanvasGroupState
@@ -32,11 +30,6 @@ public class HandManager : MonoBehaviour
     private ScoreManager scoreManager;
     private GameController gameController;
     private bool handIsDown;
-    private CanvasGroup handCanvasGroup;
-    private float handCanvasGroupAlpha = 1f;
-    private bool handCanvasGroupInteractable = true;
-    private bool handCanvasGroupBlocksRaycasts = true;
-    private float targetHandCanvasGroupAlpha = 1f;
     private Vector3 neutralCameraPosition;
     private Quaternion neutralCameraRotation;
     private Vector3 targetCameraPosition;
@@ -60,7 +53,6 @@ public class HandManager : MonoBehaviour
     [SerializeField] private Vector3 handPositionDown = Vector3.zero;
     [SerializeField, Min(0f)] private float handPositionMoveSpeed = 8f;
     [SerializeField] private bool updateHandCardPositionsContinuously;
-    [SerializeField, Min(0.01f)] private float handFadeDuration = 0.25f;
     [Header("Play View")]
     [SerializeField] private Camera cameraToMove;
     [SerializeField] private Camera tableCamera;
@@ -93,13 +85,6 @@ public class HandManager : MonoBehaviour
             targetHandPosition = handPositionUp;
             neutralHandPosition = handPositionUp;
             handTransform.localPosition = handPositionUp;
-            handCanvasGroup = handTransform.GetComponent<CanvasGroup>();
-            if (handCanvasGroup != null)
-            {
-                handCanvasGroupAlpha = handCanvasGroup.alpha;
-                handCanvasGroupInteractable = handCanvasGroup.interactable;
-                handCanvasGroupBlocksRaycasts = handCanvasGroup.blocksRaycasts;
-            }
         }
 
         if (cameraToMove == null)
@@ -177,13 +162,13 @@ public class HandManager : MonoBehaviour
             return false;
         }
 
+        card.transform.SetParent(handTransform, false);
         if (!cardsInHand.Contains(card))
         {
-            card.transform.SetParent(handTransform, false);
-            card.transform.SetAsLastSibling();
             cardsInHand.Add(card);
         }
 
+        card.transform.SetAsLastSibling();
         CardMovement movement = card.GetComponent<CardMovement>();
         if (movement != null)
         {
@@ -195,55 +180,46 @@ public class HandManager : MonoBehaviour
             }
         }
 
-        UpdateCardPositions();
         CardDisplay cardDisplay = card.GetComponent<CardDisplay>();
         if (cardDisplay != null)
         {
             cardDisplay.UpdateCardDisplay();
         }
 
+        UpdateCardPositions();
         return true;
     }
 
     void Update()
     {
         UpdateHandPosition();
-        UpdateHandFade();
         UpdateCameraPosition();
 
         bool playPhase = gameController != null && gameController.CurrentPhase == TurnPhase.Play;
+        float scrollDelta = gameController != null && gameController.MouseWheelHandControlsEnabled
+            ? Input.mouseScrollDelta.y
+            : 0f;
+        bool upArrowPressed = Input.GetKeyDown(KeyCode.UpArrow);
+        bool downArrowPressed = Input.GetKeyDown(KeyCode.DownArrow);
         if (!playPhase && handViewState != HandViewState.Neutral)
         {
             SetHandViewState(HandViewState.Neutral);
         }
 
-        if (playPhase && Input.GetKeyDown(KeyCode.UpArrow))
+        if (playPhase && handViewState == HandViewState.ZoomedIn
+            && (downArrowPressed || scrollDelta < 0f))
         {
-            if (handViewState == HandViewState.Neutral)
-            {
-                SetHandViewState(HandViewState.ZoomedIn);
-            }
-            else
-            {
-                SetHandViewState(HandViewState.Neutral);
-            }
+            SetHandViewState(HandViewState.Neutral);
         }
-        else if (playPhase && Input.GetKeyDown(KeyCode.DownArrow))
+        else if (playPhase && handViewState == HandViewState.Neutral && upArrowPressed)
         {
-            if (handViewState == HandViewState.Neutral)
-            {
-                SetHandViewState(HandViewState.HandsHidden);
-            }
-            else
-            {
-                SetHandViewState(HandViewState.Neutral);
-            }
+            SetHandViewState(HandViewState.ZoomedIn);
         }
-        else if (!playPhase && Input.GetKeyDown(KeyCode.UpArrow))
+        else if (scrollDelta > 0f || (!playPhase && upArrowPressed))
         {
             SetHandPosition(handPositionUp, false);
         }
-        else if (!playPhase && Input.GetKeyDown(KeyCode.DownArrow))
+        else if (scrollDelta < 0f || downArrowPressed)
         {
             SetHandPosition(handPositionDown, true);
         }
@@ -311,6 +287,18 @@ public class HandManager : MonoBehaviour
         }
 
         handIsDown = moveHandDown;
+        if (gameController == null)
+        {
+            gameController = FindFirstObjectByType<GameController>();
+        }
+
+        if (gameController != null
+            && handViewState != HandViewState.ZoomedIn
+            && gameController.CurrentCameraState != CameraState.DeskView)
+        {
+            gameController.SetCameraState(handIsDown ? CameraState.HideCard : CameraState.Normal);
+        }
+
         if (handIsDown)
         {
             SetHandCardMovementEnabled(false);
@@ -372,9 +360,7 @@ public class HandManager : MonoBehaviour
         {
             CameraState cameraState = nextState == HandViewState.ZoomedIn
                 ? CameraState.DeskView
-                : nextState == HandViewState.HandsHidden
-                    ? CameraState.HideCard
-                    : CameraState.Normal;
+                : CameraState.Normal;
             gameController.SetCameraState(cameraState);
         }
 
@@ -384,85 +370,17 @@ public class HandManager : MonoBehaviour
             targetHandPosition = neutralHandPosition;
             targetCameraPosition = neutralCameraPosition;
             targetCameraRotation = neutralCameraRotation;
-            RestoreHandVisibility();
             RestoreScoreCards();
             SetHandCardMovementEnabled(true);
             return;
         }
 
-        HideHandCards();
         FadeScoreCards(0f);
         SetHandCardMovementEnabled(false);
         if (handViewState == HandViewState.ZoomedIn)
         {
             activateTableCameraAfterTransition = tableCamera != null;
             UpdateCameraTargetFromReference();
-        }
-    }
-
-    private void HideHandCards()
-    {
-        if (handTransform == null)
-        {
-            Debug.LogError("Cannot hide the hand: assign a Hand Transform in the HandManager.", this);
-            return;
-        }
-
-        if (handCanvasGroup == null)
-        {
-            handCanvasGroup = handTransform.GetComponent<CanvasGroup>();
-            if (handCanvasGroup == null)
-            {
-                handCanvasGroup = handTransform.gameObject.AddComponent<CanvasGroup>();
-            }
-
-            handCanvasGroupAlpha = handCanvasGroup.alpha;
-            handCanvasGroupInteractable = handCanvasGroup.interactable;
-            handCanvasGroupBlocksRaycasts = handCanvasGroup.blocksRaycasts;
-        }
-
-        targetHandCanvasGroupAlpha = 0f;
-        handCanvasGroup.interactable = false;
-        handCanvasGroup.blocksRaycasts = false;
-    }
-
-    private void RestoreHandVisibility()
-    {
-        if (handCanvasGroup == null)
-        {
-            return;
-        }
-
-        targetHandCanvasGroupAlpha = handCanvasGroupAlpha;
-        if (Mathf.Approximately(handCanvasGroup.alpha, targetHandCanvasGroupAlpha))
-        {
-            handCanvasGroup.interactable = handCanvasGroupInteractable;
-            handCanvasGroup.blocksRaycasts = handCanvasGroupBlocksRaycasts;
-        }
-        else
-        {
-            handCanvasGroup.interactable = false;
-            handCanvasGroup.blocksRaycasts = false;
-        }
-    }
-
-    private void UpdateHandFade()
-    {
-        if (handCanvasGroup == null)
-        {
-            return;
-        }
-
-        float fadeSpeed = 1f / Mathf.Max(0.01f, handFadeDuration);
-        handCanvasGroup.alpha = Mathf.MoveTowards(
-            handCanvasGroup.alpha,
-            targetHandCanvasGroupAlpha,
-            fadeSpeed * Time.deltaTime);
-
-        if (Mathf.Approximately(handCanvasGroup.alpha, targetHandCanvasGroupAlpha))
-        {
-            handCanvasGroup.interactable = targetHandCanvasGroupAlpha > 0f && handCanvasGroupInteractable;
-            handCanvasGroup.blocksRaycasts = targetHandCanvasGroupAlpha > 0f && handCanvasGroupBlocksRaycasts;
         }
     }
 
@@ -710,7 +628,13 @@ public class HandManager : MonoBehaviour
     /// Recalculates the fan layout for every card in the hand.
     private void UpdateCardPositions()
     {
+        cardsInHand.RemoveAll(card => card == null);
         int cardCount = cardsInHand.Count;
+
+        if (cardCount == 0)
+        {
+            return;
+        }
 
         if (cardCount == 1)
         {
@@ -721,11 +645,12 @@ public class HandManager : MonoBehaviour
 
         for (int i=0; i < cardCount; i++)
         {
-            float rotationAngle = (fanSpread * ( i - (cardCount - 1) / 2)); //Calculate rotation for each card
+            float centeredIndex = i - (cardCount - 1) / 2f;
+            float rotationAngle = fanSpread * centeredIndex; //Calculate rotation for each card
             cardsInHand[i].transform.localRotation = Quaternion.Euler(0f, 0f, rotationAngle); //Apply rotation
 
             //Hand spread
-            float horizontalOffset = (cardSpacing * ( i - (cardCount - 1) / 2));; //Calculate horizontal offset for each card
+            float horizontalOffset = cardSpacing * centeredIndex; //Calculate horizontal offset for each card
             
             float normalizedPosition = (2f * i / (cardCount - 1) - 1f); //Normalized position between -1 and 1
             float verticalOffset = verticalSpacing * (1 - normalizedPosition * normalizedPosition); //Calculate vertical offset for each card

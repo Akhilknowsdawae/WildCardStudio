@@ -404,7 +404,7 @@ MonoBehaviour:
   aiTurnPhaseText: AI Turn
   gameOverPhaseText: Game Over
   aiPhaseDisplayDelay: 0.35
-  enemyHandDisplay: {fileID: 0}
+  enemyHandDisplay: {fileID: 1077723961}
   setScoreMultiplier: 1
   straightScoreMultiplier: 1.5
   flushScoreMultiplier: 2
@@ -885,6 +885,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DialogueSystem
   dialogueText: {fileID: 1244668362}
   dialoguePanel: {fileID: 2092243165}
+  enemyAnimator: {fileID: 0}
   normalTypingSpeed: 0.1
   shortPauseSpeed: 0.15
   longPauseSpeed: 0.2
